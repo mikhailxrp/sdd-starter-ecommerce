@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Отправка почты — SMTP и раздел /admin/smtp</title>
+  <meta name="description"
+    content="Почта проекта: зачем нужен SMTP-транспорт, как он устроен, где настраивается в админке и что делать, если письмо не дошло.">
+  <link rel="stylesheet" href="guide.css">
+  <script>
+    /*
+      Тему ставим до первой отрисовки, чтобы тёмная не мигала белым.
+      Приоритет: сохранённый выбор → системная тема → светлая.
+
+      Класс .dark-mode — то, что читает guide.css; атрибут data-theme
+      пишется тем же ключом ради pipeline.html, живущего на своём CSS.
+    */
+    (function ()
+    {
+      var t = null;
+      try { t = localStorage.getItem('pipeline-theme'); } catch (e) { }
+      if (t !== 'light' && t !== 'dark') {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark-mode', t === 'dark');
+    })();
+  </script>
+  <link rel="icon" type="image/x-icon" href="./assets/favicon/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/apple-touch-icon.png">
+</head>
+
+<body>
+
+  <div class="page">
+
+    <header class="guide-nav">
+      <a class="guide-nav__kit" href="index.html">sdd-starter-kit</a>
+      <nav aria-label="Страницы шаблона">
+        <ul class="guide-nav__list">
+          <li class="guide-nav__lead"><a class="guide-nav__link guide-nav__link--pipeline" href="pipeline.html"
+              target="_blank" rel="noopener">Pipeline</a></li>
+          <li><a class="guide-nav__link" href="index.html">Настройка проекта</a></li>
+          <li><a class="guide-nav__link" href="server-check.html">Проверка сервера</a></li>
+          <li><a class="guide-nav__link" href="images.html">Картинки</a></li>
+          <li><a class="guide-nav__link" href="file-manager.html">Файлы</a></li>
+          <li><a class="guide-nav__link" href="smtp.html" aria-current="page">Почта</a></li>
+          <li><a class="guide-nav__link" href="seed.html">Демо-данные</a></li>
+          <li><a class="guide-nav__link" href="migrations.html">Миграции</a></li>
+          <li><a class="guide-nav__link" href="updates-2026-09-14.html">Обновления 14.09.2026</a></li>
+        </ul>
+      </nav>
+      <div class="guide-nav__foot">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+          </svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+
+      <section class="intro">
+        <h1 class="intro__title reveal">Отправка почты <span class="intro__title-kit">SMTP</span></h1>
+        <p class="intro__date reveal" style="--i: 1">Добавлено <time datetime="2026-09-20">20 сентября 2026 года</time>
+        </p>
+        <p class="intro__lede reveal" style="--i: 2">Проект умеет отправлять письма через внешний почтовый сервер —
+          Gmail, Яндекс, почту хостинга или локальную заглушку Mailpit. Настраивается это в админке, в разделе
+          <code>/admin/smtp</code>: там же стоит кнопка, которая отправляет тестовое письмо и показывает ответ сервера.
+          В файлах проекта почтовых настроек нет.</p>
+      </section>
+
+      <nav class="contents reveal" style="--i: 3" aria-label="Содержание">
+        <ol class="contents__list">
+          <li class="contents__item"><a class="contents__link" href="#why">Зачем это нужно</a></li>
+          <li class="contents__item"><a class="contents__link" href="#how">Как устроено</a></li>
+          <li class="contents__item"><a class="contents__link" href="#setup">Где настраивается</a></li>
+          <li class="contents__item"><a class="contents__link" href="#fields">Поля раздела</a></li>
+          <li class="contents__item"><a class="contents__link" href="#servers">Mailpit, Gmail, Яндекс</a></li>
+          <li class="contents__item"><a class="contents__link" href="#trouble">Если письмо не дошло</a></li>
+          <li class="contents__item"><a class="contents__link" href="#notes">Что стоит знать</a></li>
+        </ol>
+      </nav>
+
+      <article class="update" id="why">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">1</span></div>
+        <div>
+          <h2 class="update__title">Зачем это нужно</h2>
+          <div class="update__body">
+            <p>В проекте есть действия, которые без письма не заканчиваются. Администратор забыл пароль — ссылка на
+              сброс приходит на почту. Сменил адрес входа — уведомление уходит на прежний. Дальше этот список будет
+              расти: подтверждение заказа, ответ на форму обратной связи, оповещение о новом комментарии.</p>
+            <p>Стандартная функция PHP <code>mail()</code> для этого не годится: на большинстве хостингов она либо
+              отключена, либо письма из неё уходят прямиком в спам — у сервера нет ни подписи, ни репутации отправителя.
+              Поэтому проект отправляет почту <strong>по SMTP через настоящий почтовый ящик</strong>: письмо уходит так
+              же, как если бы его отправили из Gmail вручную, со всеми подписями домена.</p>
+            <p>Второй смысл сервиса — <strong>одна точка на весь проект</strong>. Любому коду, которому нужно отправить
+              письмо, достаточно вызвать <code>sendMail()</code>. Он не знает ни про пароли, ни про порты: сменили
+              почтовый сервер — ни одна строчка в остальном коде не поменялась.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="how">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">2</span></div>
+        <div>
+          <h2 class="update__title">Как устроено</h2>
+          <div class="update__body">
+            <p>Отправку выполняет библиотека PHPMailer — та же, что стоит в большинстве CMS. Она ставится Composer'ом и
+              подключается только в момент отправки, так что на обычные страницы не влияет.</p>
+            <p><strong>Копия письма сохраняется всегда.</strong> Каждое письмо — отправленное, неотправленное,
+              отправленное при выключенном SMTP — ложится отдельным файлом в <code>storage/mail-log/</code>, вместе с
+              результатом отправки. Это спасает в ситуации, когда почта ещё не настроена, а войти в админку нужно:
+              ссылку на сброс пароля можно взять прямо из файла.</p>
+            <pre class="snippet"><code>storage/mail-log/2026-09-20_14-31-05_admin-example-com.txt
+
+To:        admin@example.com
+Subject:   Восстановление доступа
+Transport: smtp — отправлено</code></pre>
+            <p>Строка <code>Transport:</code> и есть ответ на вопрос «ушло или нет»: <code>отправлено</code>,
+              <code>ошибка: …</code> с причиной от сервера или <code>disabled — только лог</code>, если отправка
+              выключена.</p>
+            <p><strong>Ошибка почты не роняет страницу.</strong> Если сервер не ответил, пользователь увидит обычный
+              экран, а причина уйдёт в лог ошибок <code>storage/logs/</code> — его видно в админке, раздел «Ошибки». Отправка идёт синхронно, в том же запросе,
+              поэтому у соединения есть таймаут — иначе неотвечающий сервер подвешивал бы страницу.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="setup">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">3</span></div>
+        <div>
+          <h2 class="update__title">Где настраивается</h2>
+          <div class="update__body">
+            <p>Админка, пункт меню <strong>Почта</strong> — адрес <code>/admin/smtp</code>. Настройки хранятся в базе
+              данных проекта; в <code>config/local.php</code> и других файлах их нет, туда лазить не нужно.</p>
+            <ol class="marks">
+              <li>Включить выключатель <strong>«Отправлять письма по SMTP»</strong>. Пока он выключен, письма только
+                копятся в логе.</li>
+              <li>Нажать кнопку своего сервера в ряду <strong>«Быстрая настройка»</strong>: Mailpit, Gmail, Яндекс или
+                «Другой сервер». Хост, порт и шифрование заполнятся сами, а под кнопками появится подсказка именно по
+                этому сервису — где брать пароль, какой адрес ставить отправителем.</li>
+              <li>Дописать адрес отправителя, логин и пароль.</li>
+              <li>Нажать <strong>«Отправить тестовое письмо»</strong>. Письмо уйдёт на адрес, под которым вы вошли в
+                админку, теми настройками, что сейчас в форме. Ничего при этом не сохраняется.</li>
+              <li>Письмо пришло — нажать <strong>«Сохранить»</strong>. С этого момента все письма проекта идут через
+                этот сервер.</li>
+            </ol>
+            <p>Порядок «сначала проверить, потом сохранить» — не формальность. Он же и страховка: пока настройки не
+              сохранены, рабочая почта не ломается, а проверка показывает ответ сервера дословно, без угадывания.</p>
+            <p>Пароль в форму никогда не возвращается — поле пустое, а подпись под ним говорит, что пароль сохранён.
+              Оставили поле пустым при сохранении — прежний пароль остаётся на месте. Стёрли логин — вместе с ним
+              стирается и пароль: это режим «сервер без авторизации», в котором работает локальный Mailpit.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="fields">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">4</span></div>
+        <div>
+          <h2 class="update__title">Поля раздела</h2>
+          <div class="update__body">
+            <dl class="skills skills--text">
+              <div class="skills__row">
+                <dt class="skills__name">Адрес отправителя</dt>
+                <dd class="skills__when">То, что получатель увидит в поле «От кого». Имя рядом с адресом подставляется
+                  из названия сайта. У Gmail и Яндекса это должен быть тот же ящик, что в логине, иначе сервис подменит
+                  адрес на свой.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Хост SMTP-сервера</dt>
+                <dd class="skills__when">Адрес почтового сервера: <code>smtp.gmail.com</code>,
+                  <code>smtp.yandex.ru</code> или то, что дал хостинг.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Порт и шифрование</dt>
+                <dd class="skills__when">Ходят парой: <code>587</code> с TLS либо <code>465</code> с SSL. Если один
+                  вариант не соединяется — пробуйте второй, хостинги часто закрывают один из портов. «Без шифрования» —
+                  только для локального Mailpit.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Логин и пароль</dt>
+                <dd class="skills__when">Обычно логин — полный адрес ящика. Пустой логин означает сервер без
+                  авторизации. Заполняются вместе: логин без пароля сервер не примет.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Таймаут</dt>
+                <dd class="skills__when">Сколько секунд ждать ответа сервера, прежде чем считать отправку неудачной. По
+                  умолчанию 10 — этого хватает; увеличивать имеет смысл только на медленном хостинге.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="servers">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">5</span></div>
+        <div>
+          <h2 class="update__title">Mailpit, Gmail, Яндекс</h2>
+          <div class="update__body">
+            <p><strong>Mailpit — для разработки.</strong> Это локальная заглушка из <code>docker-compose</code>: письма
+              честно уходят по SMTP, но не покидают вашу машину и никому не доставляются. Видно их в браузере, на своём
+              порту. Идеально, чтобы проверить текст письма и ссылку из него, ничего не отправив настоящим людям. Логин
+              и пароль не нужны.</p>
+            <p><strong>Gmail и Яндекс — для рабочего сайта.</strong> У обоих одно общее правило: обычный пароль от
+              аккаунта не подойдёт. Нужен <strong>пароль приложения</strong> — отдельный пароль, который выдаётся именно
+              для почтовой программы.</p>
+            <dl class="skills skills--text">
+              <div class="skills__row">
+                <dt class="skills__name">Gmail</dt>
+                <dd class="skills__when">Включить двухэтапную аутентификацию, затем: Google-аккаунт → Безопасность →
+                  Пароли приложений. Выданные 16 символов вписать без пробелов. Лимит личного ящика — около 500 писем в
+                  сутки; для рассылок нужен отдельный сервис.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Яндекс</dt>
+                <dd class="skills__when">Яндекс ID → Безопасность → Пароли приложений → Почта. Дополнительно: в
+                  настройках Яндекс Почты должен быть разрешён доступ по протоколу SMTP, иначе сервер отвергает логин.
+                </dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Почта хостинга</dt>
+                <dd class="skills__when">Вариант «Другой сервер». Данные даёт хостинг — обычно это ящик на вашем же
+                  домене. Часто оказывается надёжнее публичных сервисов: письма идут с того же домена, что и сайт.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="trouble">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">6</span></div>
+        <div>
+          <h2 class="update__title">Если письмо не дошло</h2>
+          <div class="update__body">
+            <p>Первым делом — «Отправить тестовое письмо» в разделе: ответ сервера покажется прямо на странице. Дальше
+              по тексту ошибки.</p>
+            <dl class="skills skills--text">
+              <div class="skills__row">
+                <dt class="skills__name">Could not authenticate</dt>
+                <dd class="skills__when">Сервер не принял логин или пароль. Почти всегда это обычный пароль от аккаунта
+                  вместо пароля приложения — либо у Яндекса не включён доступ по SMTP.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Could not connect to SMTP host</dt>
+                <dd class="skills__when">До сервера не достучались. Либо порт не совпадает с шифрованием (попробуйте
+                  587/TLS ↔ 465/SSL), либо хостинг закрыл исходящие почтовые порты — тогда это вопрос в поддержку.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">getaddrinfo failed</dt>
+                <dd class="skills__when">Опечатка в адресе сервера. Либо на боевом сайте остались локальные настройки:
+                  хост <code>mailpit</code> существует только внутри Docker.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">PHPMailer не установлен</dt>
+                <dd class="skills__when">На сервере нет папки <code>vendor/</code> — нужно выполнить
+                  <code>composer install</code> или залить её по FTP.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Письмо «ушло», но не пришло</dt>
+                <dd class="skills__when">Сервер принял письмо, дальше дело за доставкой: смотрите папку «Спам», а если
+                  отправляете с домена сайта — просите хостинг настроить SPF и DKIM.</dd>
+              </div>
+            </dl>
+            <p>Отдельно: страница <a href="server-check.html">проверки сервера</a> тоже смотрит на почту — доходит ли
+              соединение до указанного хоста и порта. Логин и отправку она не проверяет, это как раз задача тестового
+              письма.</p>
+            <p>Если в админку не войти, потому что письмо со сбросом пароля не приходит, — ссылка всё равно лежит в
+              <code>storage/mail-log/</code> последним файлом.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="notes">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">7</span></div>
+        <div>
+          <h2 class="update__title">Что стоит знать</h2>
+          <div class="update__body">
+            <ul class="marks">
+              <li><strong>Пароль лежит в базе.</strong> Это плата за настройку без правки файлов. Файл базы закрыт от
+                скачивания через сайт, но копия базы уносит пароль с собой: бэкап и выгрузку боевой базы на свою машину
+                нужно беречь так же, как пароли.</li>
+              <li><strong>Настройки едут вместе с базой.</strong> Скопировали боевую базу к себе на локалку — сайт на
+                локалке начнёт слать письма через боевой почтовый ящик. Первым делом переключите его на Mailpit.</li>
+              <li><strong>Новый сервер — новая настройка.</strong> При переезде на другой хостинг раздел заполняется
+                заново: в файлах проекта переносить нечего.</li>
+              <li><strong>Вход в админку от почты не зависит.</strong> Даже с полностью сломанными настройками вы
+                войдёте по паролю и сможете их починить.</li>
+              <li><strong>Отправка идёт в том же запросе.</strong> Пока письма единичные, это незаметно. Для массовых
+                рассылок нужна очередь и отдельный сервис — этот сервис для транзакционных писем.</li>
+              <li><strong>Раздел доступен только администратору</strong>, а каждое действие защищено от подделки
+                запросов с чужих сайтов.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+    </main>
+
+    <footer class="colophon">
+      <p>Техническая часть — в <code>.docs/integrations/smtp.md</code>, сценарий — в
+        <code>.docs/product/logic/mail-settings.md</code>.</p>
+      <p><a href="updates-2026-09-14.html">Обновления 14.09.2026</a></p>
+    </footer>
+
+  </div>
+
+  <script>
+    /* Переключатель темы: подпись показывает тему, в которую переключит. */
+    (function ()
+    {
+      var root = document.documentElement;
+      var btn = document.getElementById('themeToggle');
+      var label = document.getElementById('themeLabel');
+
+      function paint()
+      {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        root.classList.toggle('dark-mode', dark);
+        label.textContent = dark ? 'Светлая' : 'Тёмная';
+        btn.setAttribute('aria-pressed', String(dark));
+      }
+
+      btn.addEventListener('click', function ()
+      {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('pipeline-theme', next); } catch (e) { }
+        paint();
+      });
+
+      paint();
+    })();
+  </script>
+</body>
+
+</html>

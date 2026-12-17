@@ -1,0 +1,33 @@
+/*
+Раздел «Журнал ошибок» (/admin/logs): пояснение над списком дней
+и ряд действий в шапке страницы дня.
+*/
+
+:root {
+	--logs-note-color: var(--color-text-muted);
+}
+
+.log-note {
+	max-width: var(--measure);
+	margin-bottom: var(--space-6);
+	color: var(--logs-note-color);
+	font-size: var(--font-size-sm);
+	line-height: var(--line-height-base);
+}
+
+.log-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+
+	@media (max-width: 699px) {
+		flex-direction: column;
+	}
+}
+
+.log-actions .inline-form,
+.log-actions .btn {
+	@media (max-width: 699px) {
+		width: 100%;
+	}
+}

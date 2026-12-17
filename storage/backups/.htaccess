@@ -1,0 +1,2 @@
+# Резервные копии отдаются только через админку (/admin/backups).
+Require all denied

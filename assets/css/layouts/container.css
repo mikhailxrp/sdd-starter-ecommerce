@@ -1,0 +1,77 @@
+.container {
+	width: 100%;
+	max-width: var(--container-width);
+	margin: 0 auto;
+	padding: 0 var(--space-5);
+
+	@media (min-width: 900px) {
+		padding: 0 var(--space-6);
+	}
+}
+
+.container--narrow {
+	max-width: var(--container-narrow);
+}
+
+.page {
+	flex: 1 0 auto;
+}
+
+.section {
+	padding: var(--space-7) 0 var(--space-8);
+
+	@media (min-width: 900px) {
+		padding: var(--space-8) 0 var(--space-9);
+	}
+}
+
+/*
+Шапка секции: заголовок слева, первичное действие справа.
+Линии здесь нет — её приносит следующий блок (шапка таблицы,
+верхняя граница списка), а две подряд читались бы как рамка.
+*/
+.section__head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--space-6);
+	margin-bottom: var(--space-7);
+
+	@media (max-width: 699px) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: var(--space-4);
+	}
+}
+
+.section__title {
+	margin-bottom: var(--space-7);
+}
+
+.section__head .section__title {
+	margin-bottom: 0;
+}
+
+/* Счётчик и статистика раздела — данные, поэтому моноширинные. */
+.section__meta {
+	margin-top: var(--space-3);
+	color: var(--color-text-muted);
+	font-size: var(--font-size-base);
+}
+
+.section__lede {
+	margin-top: var(--space-4);
+	max-width: 56ch;
+	color: var(--color-text-muted);
+	font-size: var(--font-size-base);
+	line-height: var(--line-height-base);
+}
+
+/* Ряд действий вне формы (пустой экран, страница ошибки). */
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-3);
+	margin-top: var(--space-7);
+}

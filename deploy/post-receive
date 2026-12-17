@@ -1,0 +1,206 @@
+#!/bin/sh
+#
+# Выкладка по git push — хук bare-репозитория на сервере.
+# Описание и правила — .docs/app/git-deploy.md, установка — команда /deploy-init.
+#
+# На каждый push в ветку выкладки:
+#   1. выкладывает файлы коммита в папку сайта (git checkout -f), кроме путей
+#      из deploy/ignore — для них включён sparse-checkout;
+#   2. ставит PHP-зависимости, если менялись composer.json/composer.lock
+#      или нет vendor/;
+#   3. если есть новые миграции — снимает слепок базы и запускает migrate.php;
+#   4. пишет строку в storage/logs/deploy.log и обновляет себя из deploy/post-receive.
+#
+# Файлы, которых нет в git (database/database.sqlite, uploads/*, config/local.php,
+# storage/*, vendor/), выкладка не трогает.
+#
+# Настройки — в конфиге этого bare-репозитория (git config deploy.*):
+#   deploy.worktree  — папка сайта, обязательно (абсолютный путь)
+#   deploy.branch    — ветка выкладки, по умолчанию main
+#   deploy.php       — PHP для консоли, по умолчанию php (на хостингах бывает php8.3)
+#   deploy.composer  — команда composer, по умолчанию composer; "off" — не запускать
+#   deploy.keep      — сколько слепков базы хранить, по умолчанию 5
+#
+# Синтаксис — POSIX sh: на хостинге может не быть bash.
+
+set -u
+
+ZERO=0000000000000000000000000000000000000000
+
+GIT_DIR=$(cd "${GIT_DIR:-.}" && pwd)
+export GIT_DIR
+
+WORK_TREE=$(git config deploy.worktree || true)
+BRANCH=$(git config deploy.branch || echo main)
+PHP=$(git config deploy.php || echo php)
+COMPOSER=$(git config deploy.composer || echo composer)
+KEEP=$(git config deploy.keep || echo 5)
+
+say()  { printf '%s\n' "deploy: $*"; }
+fail() { printf '%s\n' "deploy: ОШИБКА: $*" >&2; }
+
+if [ -z "$WORK_TREE" ] || [ ! -d "$WORK_TREE" ]; then
+    fail "не задана или не существует папка сайта: git config deploy.worktree"
+    exit 1
+fi
+
+LOCK="$GIT_DIR/deploy.lock"
+
+if ! mkdir "$LOCK" 2>/dev/null; then
+    fail "уже идёт другая выкладка (замок $LOCK). Если это ошибка — удалите папку замка."
+    exit 1
+fi
+
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT INT TERM
+
+# Пути из deploy/ignore коммита → правила sparse-checkout: всё, кроме них.
+write_sparse_rules() {
+    rules="$GIT_DIR/info/sparse-checkout"
+    mkdir -p "$GIT_DIR/info"
+    printf '/*\n' > "$rules"
+
+    git show "$1:deploy/ignore" 2>/dev/null | while IFS= read -r line; do
+        line=$(printf '%s' "$line" | sed 's/[[:space:]]*$//')
+        case "$line" in
+            ''|'#'*) continue ;;
+        esac
+        printf '!/%s\n' "${line#/}" >> "$rules"
+    done
+
+    git config core.sparseCheckout true
+    git config core.sparseCheckoutCone false
+}
+
+run_composer() {
+    if [ "$COMPOSER" = "off" ]; then
+        say "composer отключён (deploy.composer=off) — vendor/ не обновляется"
+        return 0
+    fi
+
+    if ! command -v "$COMPOSER" >/dev/null 2>&1; then
+        fail "composer не найден ($COMPOSER). Без vendor/ не уходит почта по SMTP."
+        fail "Поставьте composer или загрузите vendor/ вручную; путь — git config deploy.composer"
+        return 1
+    fi
+
+    say "composer install --no-dev"
+    (cd "$WORK_TREE" && "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress 2>&1) | sed 's/^/  /'
+}
+
+# Слепок базы перед миграциями: database/predeploy-ДАТА-КОММИТ.bak.sqlite.
+# Базы до выкладки не было (первый push) — снимать нечего.
+snapshot_database() {
+    [ "$had_database" = yes ] || return 0
+
+    name="predeploy-$(date +%Y%m%d-%H%M%S)-$(printf '%s' "$1" | cut -c1-8).bak.sqlite"
+
+    (cd "$WORK_TREE" && "$PHP" -r '
+        $pdo = new PDO("sqlite:database/database.sqlite");
+        $pdo->exec("VACUUM INTO " . $pdo->quote("database/" . $argv[1]));
+    ' "$name") || return 1
+
+    say "слепок базы: database/$name"
+
+    # Старые слепки сверх deploy.keep — удаляются.
+    ls -1t "$WORK_TREE"/database/predeploy-*.bak.sqlite 2>/dev/null | tail -n +"$((KEEP + 1))" | while IFS= read -r old; do
+        rm -f "$old"
+    done
+}
+
+deploy() {
+    old=$1
+    new=$2
+    short=$(printf '%s' "$new" | cut -c1-8)
+
+    say "выкладка $BRANCH → $short в $WORK_TREE"
+
+    write_sparse_rules "$new"
+
+    # checkout переключает индекс со старого коммита на новый: удалённые
+    # из git файлы уходят и из папки сайта, неотслеживаемые остаются.
+    # read-tree применяет изменившиеся правила deploy/ignore к уже выложенному.
+    if ! git --work-tree="$WORK_TREE" checkout -f -q "$new" \
+        || ! git --work-tree="$WORK_TREE" read-tree -mu "$new"; then
+        fail "файлы не выложены"
+        return 1
+    fi
+
+    git symbolic-ref HEAD "refs/heads/$BRANCH"
+
+    for dir in database uploads storage/logs storage/cache storage/temp storage/mail-log storage/backups; do
+        mkdir -p "$WORK_TREE/$dir"
+    done
+
+    status=ok
+
+    if [ "$old" = "$ZERO" ] || [ ! -f "$WORK_TREE/vendor/autoload.php" ] \
+        || ! git diff --quiet "$old" "$new" -- composer.json composer.lock 2>/dev/null; then
+        run_composer || status=composer-failed
+    fi
+
+    # migrate.php --status создаёт пустой файл базы, поэтому смотрим до него.
+    had_database=no
+    [ -s "$WORK_TREE/database/database.sqlite" ] && had_database=yes
+
+    pending=$(cd "$WORK_TREE" && "$PHP" migrate.php --status 2>&1 | grep -c '\[НОВАЯ\]')
+
+    if [ "$pending" -gt 0 ]; then
+        say "новых миграций: $pending"
+
+        if ! snapshot_database "$new"; then
+            fail "слепок базы не снят — миграции не запускались. Проверьте PHP: git config deploy.php"
+            log_deploy "$old" "$new" "migrate-skipped"
+            return 1
+        fi
+
+        if ! (cd "$WORK_TREE" && "$PHP" migrate.php 2>&1) | sed 's/^/  /'; then
+            :
+        fi
+
+        # Код выхода берём повторной проверкой: после sed статус migrate.php теряется.
+        left=$(cd "$WORK_TREE" && "$PHP" migrate.php --status 2>&1 | grep -c '\[НОВАЯ\]')
+
+        if [ "$left" -gt 0 ]; then
+            fail "миграции применились не все (осталось $left). Сайт может отвечать «Схема базы устарела»."
+            fail "Слепок базы до выкладки — в database/predeploy-*.bak.sqlite"
+            log_deploy "$old" "$new" "migrate-failed"
+            return 1
+        fi
+    else
+        say "новых миграций нет"
+    fi
+
+    # Хук обновляется из репозитория — правка deploy/post-receive вступает в силу со следующего push.
+    if git show "$new:deploy/post-receive" > "$GIT_DIR/hooks/post-receive.new" 2>/dev/null; then
+        chmod 755 "$GIT_DIR/hooks/post-receive.new"
+        mv -f "$GIT_DIR/hooks/post-receive.new" "$GIT_DIR/hooks/post-receive"
+    else
+        rm -f "$GIT_DIR/hooks/post-receive.new"
+    fi
+
+    log_deploy "$old" "$new" "$status"
+    say "готово: $short ($status)"
+}
+
+log_deploy() {
+    mkdir -p "$WORK_TREE/storage/logs"
+    printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$2" "$1" "$3" >> "$WORK_TREE/storage/logs/deploy.log"
+}
+
+result=0
+
+while read -r old new ref; do
+    if [ "$ref" != "refs/heads/$BRANCH" ]; then
+        say "ветка ${ref#refs/heads/} принята, но не выкладывается (выкладка — из $BRANCH)"
+        continue
+    fi
+
+    if [ "$new" = "$ZERO" ]; then
+        say "ветка $BRANCH удалена на сервере — сайт не тронут"
+        continue
+    fi
+
+    deploy "$old" "$new" || result=1
+done
+
+exit $result

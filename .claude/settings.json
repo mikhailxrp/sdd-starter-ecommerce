@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php -l:*)",
+      "Bash(php -r:*)",
+      "Bash(sqlite3:*)",
+      "Bash(curl -s:*)",
+      "Bash(curl -sL:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "additionalDirectories": [
+      "/tmp"
+    ]
+  }
+}

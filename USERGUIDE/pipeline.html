@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ru" data-nav="open">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pipeline Map — Dev Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* ─── Reset ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ─── Variables ─── */
+/*
+  Одна тема = один блок токенов. Светлая живёт в :root, тёмная — в
+  :root[data-theme="dark"]. Больше нигде цветов быть не должно:
+  вся разметка и весь JS ходят только через переменные.
+*/
+:root {
+  color-scheme: light;
+
+  --bg:         #f5f4ef;
+  --detail-bg:  #ffffff;
+  --card-bg:    #ffffff;
+  --header-bg:  #ffffff;
+  --border:     rgba(0, 0, 0, 0.08);
+  --border-mid: rgba(0, 0, 0, 0.12);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.06);
+
+  --text-1: #0d0d0d;
+  --text-2: #555555;
+  --text-3: #9b9b9b;
+  --text-4: #c2c2c2;
+
+  /* Акценты стадий: цвет + его rgb-тройка для rgba() */
+  --c-design:       #1d4ed8;  --c-design-rgb:   29,78,216;
+  --c-product:      #7c3aed;  --c-product-rgb:  124,58,237;
+  --c-cycle:        #047857;  --c-cycle-rgb:    4,120,87;
+  --c-session:      #b45309;  --c-session-rgb:  180,83,9;
+  --c-security:     #be123c;  --c-security-rgb: 190,18,60;
+  --c-seo:          #4d7c0f;  --c-seo-rgb:      77,124,15;
+  --c-deploy:       #0e7490;  --c-deploy-rgb:   14,116,144;
+  --c-neutral:      #6b7280;  --c-neutral-rgb:  107,114,128;
+
+  /* Прозрачности акцентных подложек — в тёмной теме они выше */
+  --a-line:     0.20;
+  --a-line-2:   0.04;
+  --a-dot-bg:   0.25;
+  --a-dot-bd:   0.40;
+  --a-icon:     0.06;
+  --a-icon-h:   0.10;
+  --a-badge-bg: 0.07;
+  --a-badge-bd: 0.18;
+  --a-slash:    0.45;
+  --a-num-bg:   0.06;
+  --a-num-bd:   0.15;
+  --a-tag:      0.08;
+  --a-ibox-bd:  0.15;
+
+  /* Прочие поверхности */
+  --code-bg:        rgba(0,0,0,0.05);
+  --manual-bg:      rgba(0,0,0,0.015);
+  --scroll-thumb:   rgba(0,0,0,0.12);
+  --ibox-before-bg: #fefdf0;
+  --ibox-after-bg:  #f0fdf6;
+  --glyph-op:       0.15;
+  --grain-op:       0;
+  --scrim:          rgba(0,0,0,0.38);
+
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body:    'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Courier New', monospace;
+
+  --header-h: 64px;
+  --pipeline-w: 390px;
+  --radius: 12px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg:         #080c15;
+  --detail-bg:  #0c1120;
+  --card-bg:    #121826;
+  --header-bg:  #0a0f1c;
+  --border:     rgba(168, 190, 235, 0.10);
+  --border-mid: rgba(168, 190, 235, 0.16);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.45), 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-md:  0 4px 18px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.35);
+  --shadow-lg:  0 10px 36px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.4);
+
+  --text-1: #ece6db;
+  --text-2: #a9a79f;
+  --text-3: #7c7d7a;
+  --text-4: #565a63;
+
+  --c-design:       #7fa5e3;  --c-design-rgb:   127,165,227;
+  --c-product:      #b39ae8;  --c-product-rgb:  179,154,232;
+  --c-cycle:        #5fc39a;  --c-cycle-rgb:    95,195,154;
+  --c-session:      #e0a45c;  --c-session-rgb:  224,164,92;
+  --c-security:     #e8788c;  --c-security-rgb: 232,120,140;
+  --c-seo:          #a8cf63;  --c-seo-rgb:      168,207,99;
+  --c-deploy:       #5ec4d8;  --c-deploy-rgb:   94,196,216;
+  --c-neutral:      #8d95a6;  --c-neutral-rgb:  141,149,166;
+
+  --a-line:     0.32;
+  --a-line-2:   0.06;
+  --a-dot-bg:   0.28;
+  --a-dot-bd:   0.50;
+  --a-icon:     0.11;
+  --a-icon-h:   0.17;
+  --a-badge-bg: 0.12;
+  --a-badge-bd: 0.25;
+  --a-slash:    0.60;
+  --a-num-bg:   0.11;
+  --a-num-bd:   0.22;
+  --a-tag:      0.13;
+  --a-ibox-bd:  0.18;
+
+  --code-bg:        rgba(200,215,245,0.09);
+  --manual-bg:      rgba(255,255,255,0.022);
+  --scroll-thumb:   rgba(200,215,245,0.16);
+  --ibox-before-bg: rgba(224,164,92,0.07);
+  --ibox-after-bg:  rgba(95,195,154,0.07);
+  --glyph-op:       0.25;
+  --grain-op:       0.055;
+  --scrim:          rgba(0,0,0,0.62);
+}
+
+/* Скоуп акцента: задаёт --s / --sr для стадии в pipeline и для карточки справа */
+.stage--design,  [data-tone="design"]   { --s: var(--c-design);   --sr: var(--c-design-rgb);   }
+.stage--product, [data-tone="product"]  { --s: var(--c-product);  --sr: var(--c-product-rgb);  }
+.stage--cycle,   [data-tone="cycle"]    { --s: var(--c-cycle);    --sr: var(--c-cycle-rgb);    }
+.stage--session, [data-tone="session"]  { --s: var(--c-session);  --sr: var(--c-session-rgb);  }
+.stage--security,[data-tone="security"] { --s: var(--c-security); --sr: var(--c-security-rgb); }
+.stage--seo,     [data-tone="seo"]      { --s: var(--c-seo);      --sr: var(--c-seo-rgb);      }
+.stage--deploy,  [data-tone="deploy"]   { --s: var(--c-deploy);   --sr: var(--c-deploy-rgb);   }
+[data-tone="neutral"]                   { --s: var(--c-neutral);  --sr: var(--c-neutral-rgb);  }
+
+/* ─── Base ─── */
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text-1);
+  font-family: var(--font-body);
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper grain — работает только в тёмной теме (--grain-op: 0 в светлой) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  opacity: var(--grain-op);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ─── Header ─── */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: var(--header-h);
+  padding: 0 32px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.header__left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.header__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.header__eyebrow::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: var(--text-4);
+}
+
+.header__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.header__title em {
+  font-style: italic;
+  color: var(--text-2);
+}
+
+.header__right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── Nav toggle (сворачивает левую панель) ─── */
+.nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 14px;
+  flex-shrink: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border-mid);
+  border-radius: 9px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.nav-toggle:hover {
+  color: var(--text-1);
+  border-color: var(--text-4);
+}
+
+.nav-toggle__icon { pointer-events: none; }
+
+/* ─── Scrim (только под выдвинутой панелью на мобильных) ─── */
+.nav-scrim {
+  display: none;
+  position: fixed;
+  inset: var(--header-h) 0 0 0;
+  z-index: 25;
+  background: var(--scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* ─── Theme toggle ─── */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-mid);
+  border-radius: 20px;
+  color: var(--text-2);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.theme-toggle:hover {
+  color: var(--text-1);
+  border-color: var(--text-4);
+}
+
+.theme-toggle__icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* ─── Layout ─── */
+.layout {
+  display: grid;
+  grid-template-columns: var(--pipeline-w) 1fr;
+  height: calc(100vh - var(--header-h));
+}
+
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
+  .layout { height: calc(100dvh - var(--header-h)); }
+}
+
+/* ─── Pipeline ─── */
+.pipeline {
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 20px 48px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+.pipeline::-webkit-scrollbar { width: 3px; }
+.pipeline::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 2px;
+}
+
+/* ─── Stage ─── */
+.stage { margin-bottom: 6px; }
+
+.stage__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 6px;
+}
+
+.stage__line {
+  flex-shrink: 0;
+  width: 20px;
+  height: 1px;
+}
+
+.stage__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stage__badge {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  font-family: var(--font-body);
+}
+
+/* Stage color system — см. скоуп акцентов рядом с :root */
+.stage .stage__line  { background: var(--s); }
+.stage .stage__label { color: var(--s); }
+.stage .stage__badge {
+  background: rgba(var(--sr), var(--a-badge-bg));
+  color: var(--s);
+  border: 1px solid rgba(var(--sr), var(--a-badge-bd));
+}
+
+/* ─── Stage body ─── */
+.stage__body {
+  position: relative;
+  /* левый отступ — жёлоб под линию-коннектор и точки */
+  padding: 0 0 4px 22px;
+}
+
+/* Connector line */
+.stage__body::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 24px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--sr), var(--a-line)),
+    rgba(var(--sr), var(--a-line-2)) 80%,
+    transparent
+  );
+}
+
+/* ─── Command card ─── */
+.cmd {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  margin-bottom: 5px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: box-shadow 0.18s ease, border-left-color 0.18s ease, transform 0.12s ease;
+  user-select: none;
+}
+
+/* Connector dot */
+.cmd::before {
+  content: '';
+  position: absolute;
+  left: -17px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(var(--sr), var(--a-dot-bg));
+  border: 1.5px solid rgba(var(--sr), var(--a-dot-bd));
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.cmd:hover {
+  box-shadow: var(--shadow-md);
+  border-left-color: rgba(var(--sr), 0.4);
+  transform: translateX(2px);
+}
+
+.cmd:hover::before {
+  background: rgba(var(--sr), 0.6);
+  border-color: var(--s);
+}
+
+/* карточка на hover/active смещается — точку возвращаем на линию */
+.cmd:hover::before,
+.cmd.is-active::before {
+  transform: translate(-2px, -50%);
+}
+
+.cmd.is-active {
+  box-shadow: var(--shadow-md);
+  border-left-color: var(--s);
+  transform: translateX(2px);
+}
+
+.cmd.is-active::before {
+  background: var(--s);
+  border-color: var(--s);
+}
+
+/* cmd icon */
+.cmd__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(var(--sr), var(--a-icon));
+  border: 1px solid rgba(var(--sr), var(--a-num-bd));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.cmd:hover .cmd__icon,
+.cmd.is-active .cmd__icon {
+  background: rgba(var(--sr), var(--a-icon-h));
+}
+
+.cmd__body { flex: 1; min-width: 0; }
+
+.cmd__name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.cmd__name .slash {
+  color: rgba(var(--sr), var(--a-slash));
+}
+
+.cmd.is-active .cmd__name .slash { color: var(--s); }
+
+.cmd__name--plain {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.cmd__hint {
+  font-size: 11px;
+  color: var(--text-3);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmd__arr {
+  font-size: 16px;
+  color: var(--s);
+  opacity: 0;
+  transition: opacity 0.15s, transform 0.15s;
+  flex-shrink: 0;
+}
+
+.cmd:hover .cmd__arr,
+.cmd.is-active .cmd__arr { opacity: 1; transform: translateX(1px); }
+
+/* Manual step */
+.cmd--manual {
+  border-style: dashed;
+  background: var(--manual-bg);
+}
+.cmd--manual .cmd__name--plain { color: var(--text-2); }
+
+/* Alternative branch note */
+.alt-div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 4px 6px 17px;
+  font-size: 10.5px;
+  color: var(--text-2);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.alt-div::before,
+.alt-div::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Cycle repeat note */
+.cycle-repeat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 4px 17px;
+  font-size: 10.5px;
+  color: var(--c-cycle);
+  opacity: 0.6;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+/* Divider */
+.stage-div {
+  height: 1px;
+  margin: 8px 4px 12px;
+  background: var(--border);
+}
+
+/* ─── Detail panel ─── */
+.detail {
+  background: var(--detail-bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+.detail::-webkit-scrollbar { width: 3px; }
+.detail::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 2px;
+}
+
+/* ─── Empty state ─── */
+.detail__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  text-align: center;
+  padding: 48px;
+}
+
+.detail__empty-glyph {
+  font-size: 36px;
+  opacity: var(--glyph-op);
+}
+
+.detail__empty-label {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.detail__empty-sub {
+  font-size: 12px;
+  color: var(--text-4);
+  max-width: 240px;
+}
+
+/* ─── Detail content ─── */
+.detail__content {
+  display: none;
+  padding: 0;
+}
+
+.detail__content.is-visible {
+  display: block;
+  animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Detail header band ─── */
+.dh {
+  padding: 40px 48px 36px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.dh::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--s, var(--text-4));
+  border-radius: 0 2px 2px 0;
+}
+
+.dh__eyebrow {
+  color: var(--s);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.dh__eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--s);
+}
+
+.dh__title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin-bottom: 14px;
+  word-break: break-word;
+}
+
+.dh__title .mono {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.dh__title .slash {
+  color: var(--text-4);
+  font-weight: 400;
+}
+
+.dh__desc {
+  font-size: 14px;
+  color: var(--text-2);
+  font-weight: 400;
+  line-height: 1.75;
+  max-width: 580px;
+}
+
+/* ─── Detail body ─── */
+.detail__body { padding: 36px 48px 60px; }
+
+/* ─── Sections ─── */
+.ds { margin-bottom: 32px; }
+
+.ds__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.ds__num {
+  background: rgba(var(--sr), var(--a-num-bg));
+  color: var(--s);
+  border: 1px solid rgba(var(--sr), var(--a-num-bd));
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.04em;
+}
+
+.ds__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.ds__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ─── Info boxes ─── */
+.ibox {
+  padding: 16px 20px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.ibox--before {
+  background: var(--ibox-before-bg);
+  border: 1px solid rgba(var(--c-session-rgb), var(--a-ibox-bd));
+  border-left: 3px solid var(--c-session);
+}
+
+.ibox--after {
+  background: var(--ibox-after-bg);
+  border: 1px solid rgba(var(--c-cycle-rgb), var(--a-ibox-bd));
+  border-left: 3px solid var(--c-cycle);
+}
+
+.ibox code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  background: var(--code-bg);
+  border-radius: 4px;
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+/* ─── Steps ─── */
+.steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+.step {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.step__n {
+  background: rgba(var(--sr), var(--a-num-bg));
+  color: var(--s);
+  border: 1px solid rgba(var(--sr), var(--a-num-bd));
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.step__text {
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+.step__text code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  background: var(--code-bg);
+  border-radius: 4px;
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.step__text b {
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+/* ─── Files ─── */
+.files { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.file__icon { flex-shrink: 0; opacity: 0.4; font-size: 12px; }
+
+.file__path {
+  font-family: var(--font-mono);
+  color: var(--text-1);
+  flex: 1;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.file__tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 600;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.file__tag--create {
+  background: rgba(var(--c-cycle-rgb), var(--a-tag));
+  color: var(--c-cycle);
+}
+
+.file__tag--update {
+  background: rgba(var(--c-session-rgb), var(--a-tag));
+  color: var(--c-session);
+}
+
+.files__empty {
+  font-size: 12px;
+  color: var(--text-4);
+  padding: 8px 0;
+  font-weight: 400;
+}
+
+/* ─── Two-col bottom layout ─── */
+.ds-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.ds-row .ds { margin-bottom: 0; }
+
+/* ═══════════════════════════════════════════
+   Мобильные: панель становится выдвижной,
+   контент занимает всю ширину экрана
+   ═══════════════════════════════════════════ */
+@media (max-width: 1023.98px) {
+
+  /* Шапка: оставляем только кнопки и заголовок */
+  .header { padding: 0 14px; }
+  .nav-toggle { margin-right: 12px; }
+
+  .theme-toggle {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 9px;
+  }
+  .theme-toggle__label { display: none; }
+
+  /* Одна колонка: панель уходит из потока, деталь занимает всю ширину */
+  .layout {
+    grid-template-columns: 1fr;
+    transition: none;
+  }
+
+  .pipeline {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    width: min(86vw, 380px);
+    z-index: 30;
+    padding: 20px 16px 40px;
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-101%);
+    transition: transform 0.25s ease;
+  }
+
+  :root[data-nav="open"] .pipeline { transform: translateX(0); }
+
+  /* Подпись команды переносим, а не обрезаем многоточием — места мало */
+  .cmd__hint {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+
+  .nav-scrim { display: block; }
+  :root[data-nav="open"] .nav-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Деталь: поля под узкий экран */
+  .dh { padding: 26px 20px 22px; }
+  .dh__title { font-size: 24px; margin-bottom: 12px; }
+  .dh__title .mono { font-size: 19px; }
+  .dh__desc { font-size: 13.5px; line-height: 1.7; }
+  .detail__body { padding: 26px 20px 56px; }
+  .ds { margin-bottom: 26px; }
+  .ibox { padding: 14px 16px; }
+
+  /* Длинные пути и команды не должны распирать страницу вбок */
+  .ibox,
+  .step__text,
+  .file__path { overflow-wrap: anywhere; }
+
+  .ds-row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+  .header { padding: 0 10px; }
+  .header__eyebrow { display: none; }
+  .header__title { font-size: 18px; }
+  .dh { padding: 22px 16px 20px; }
+  .detail__body { padding: 22px 16px 48px; }
+  .dh__title { font-size: 21px; }
+  .dh__title .mono { font-size: 17px; }
+
+  /* Тег «создаёт/обновляет» переносим под путь, а не сжимаем путь */
+  .file { flex-wrap: wrap; row-gap: 6px; }
+  .file__path { flex: 1 1 100%; }
+  .file__icon { display: none; }
+}
+
+/* С 1024px — полноценный десктоп: панель всегда на месте, прятать её незачем */
+@media (min-width: 1024px) {
+  .nav-toggle { display: none; }
+}
+
+/* Уважаем системную настройку «меньше движения» */
+@media (prefers-reduced-motion: reduce) {
+  .layout, .pipeline, .nav-scrim, .detail__content { transition: none; animation: none; }
+}
+
+</style>
+
+<script>
+/*
+  Тему ставим до первой отрисовки — иначе при тёмной теме мигнёт белым.
+  Приоритет: сохранённый выбор → системная тема → светлая.
+*/
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('pipeline-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      ? 'dark' : 'light';
+  }
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<link rel="icon" type="image/x-icon" href="./assets/favicon/favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/apple-touch-icon.png">
+</head>
+<body>
+
+<header class="header">
+  <button class="nav-toggle" id="navToggle" type="button" aria-expanded="true" aria-controls="pipeline">
+    <span class="nav-toggle__icon" id="navIcon" aria-hidden="true">✕</span>
+  </button>
+  <div class="header__left">
+    <div class="header__eyebrow">AI Dev Workflow</div>
+    <div class="header__title">Pipeline <em>Map</em></div>
+  </div>
+  <div class="header__right">
+    <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+      <span class="theme-toggle__icon" id="themeIcon" aria-hidden="true">☾</span>
+      <span class="theme-toggle__label" id="themeLabel">Тёмная</span>
+    </button>
+  </div>
+</header>
+
+<!-- Затемнение под выдвинутой панелью — только на мобильных -->
+<div class="nav-scrim" id="navScrim"></div>
+
+<main class="layout">
+
+  <!-- ═══ PIPELINE ═══ -->
+  <div class="pipeline" id="pipeline">
+
+    <!-- PRODUCT -->
+    <div class="stage stage--product">
+      <div class="stage__head">
+        <div class="stage__line"></div>
+        <div class="stage__label">Продукт</div>
+        <div class="stage__badge">один раз</div>
+      </div>
+      <div class="stage__body">
+        <div class="cmd" data-cmd="spec-init">
+          <div class="cmd__icon">📋</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>spec-init</div>
+            <div class="cmd__hint">описание продукта + backlog фич</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-div"></div>
+
+    <!-- DESIGN -->
+    <div class="stage stage--design">
+      <div class="stage__head">
+        <div class="stage__line"></div>
+        <div class="stage__label">Дизайн</div>
+        <div class="stage__badge">один раз</div>
+      </div>
+      <div class="stage__body">
+        <div class="cmd" data-cmd="design-direction-init">
+          <div class="cmd__icon">🎨</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>design-direction-init</div>
+            <div class="cmd__hint">направление дизайна → direction.md + JSON</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd" data-cmd="design-system-init">
+          <div class="cmd__icon">⚡</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>design-system-init</div>
+            <div class="cmd__hint">дизайн-система → prototypes/ui/ (3 файла)</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd" data-cmd="prototype-init">
+          <div class="cmd__icon">📐</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>prototype-init</div>
+            <div class="cmd__hint">HTML-прототипы страниц → prototypes/</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd" data-cmd="prototype-map-init">
+          <div class="cmd__icon">🗺</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>prototype-map-init</div>
+            <div class="cmd__hint">карта прототипов → prototype-map.md</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-div"></div>
+
+    <!-- CYCLE -->
+    <div class="stage stage--cycle">
+      <div class="stage__head">
+        <div class="stage__line"></div>
+        <div class="stage__label">Цикл разработки</div>
+        <div class="stage__badge">↻ повторяется</div>
+      </div>
+      <div class="stage__body">
+        <div class="cmd" data-cmd="phase-init">
+          <div class="cmd__icon">📝</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>phase-init</div>
+            <div class="cmd__hint">планируем фазу → phase-N.md</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd" data-cmd="phase-execute">
+          <div class="cmd__icon">🚀</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>phase-execute</div>
+            <div class="cmd__hint">автономно: все таски фазы + проверка</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="alt-div">или вручную, по шагам</div>
+        <div class="cmd" data-cmd="task-init">
+          <div class="cmd__icon">✏</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>task-init</div>
+            <div class="cmd__hint">создаём TASK.md для таска</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd" data-cmd="implement">
+          <div class="cmd__icon">🤖</div>
+          <div class="cmd__body">
+            <div class="cmd__name cmd__name--plain">«Реализуй задачу из TASK.md»</div>
+            <div class="cmd__hint">агент реализует задачу</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd cmd--manual" data-cmd="dod-check">
+          <div class="cmd__icon">✓</div>
+          <div class="cmd__body">
+            <div class="cmd__name cmd__name--plain">Проверка DoD</div>
+            <div class="cmd__hint">ручная проверка в браузере</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd" data-cmd="phase-report-init">
+          <div class="cmd__icon">📊</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>phase-report-init</div>
+            <div class="cmd__hint">итоги фазы → phase-N-report.md</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cycle-repeat">↑ повторить для следующей фазы</div>
+      </div>
+    </div>
+
+    <div class="stage-div"></div>
+
+    <!-- SESSION -->
+    <div class="stage stage--session">
+      <div class="stage__head">
+        <div class="stage__line"></div>
+        <div class="stage__label">Конец сессии</div>
+        <div class="stage__badge">каждый раз</div>
+      </div>
+      <div class="stage__body">
+        <div class="cmd" data-cmd="dev-log-update">
+          <div class="cmd__icon">📓</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>dev-log-update</div>
+            <div class="cmd__hint">запись в журнал → dev-log.md</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-div"></div>
+
+    <!-- SECURITY -->
+    <div class="stage stage--security">
+      <div class="stage__head">
+        <div class="stage__line"></div>
+        <div class="stage__label">Безопасность</div>
+        <div class="stage__badge">в любой момент</div>
+      </div>
+      <div class="stage__body">
+        <div class="cmd" data-cmd="security-audit">
+          <div class="cmd__icon">🔒</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>security-audit</div>
+            <div class="cmd__hint">чек-лист и закрытие уязвимостей</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-div"></div>
+
+    <!-- SEO -->
+    <div class="stage stage--seo">
+      <div class="stage__head">
+        <div class="stage__line"></div>
+        <div class="stage__label">SEO и AI-агенты</div>
+        <div class="stage__badge">перед запуском</div>
+      </div>
+      <div class="stage__body">
+        <div class="cmd" data-cmd="seo-audit">
+          <div class="cmd__icon">🔎</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>seo-audit</div>
+            <div class="cmd__hint">индексация, мета, llms.txt → чек-лист</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-div"></div>
+
+    <!-- DEPLOY -->
+    <div class="stage stage--deploy">
+      <div class="stage__head">
+        <div class="stage__line"></div>
+        <div class="stage__label">Публикация</div>
+        <div class="stage__badge">настройка один раз</div>
+      </div>
+      <div class="stage__body">
+        <div class="cmd" data-cmd="deploy-init">
+          <div class="cmd__icon">🌐</div>
+          <div class="cmd__body">
+            <div class="cmd__name"><span class="slash">/</span>deploy-init</div>
+            <div class="cmd__hint">SSH, сервер и первый деплой</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+        <div class="cmd" data-cmd="git-push">
+          <div class="cmd__icon">⬆</div>
+          <div class="cmd__body">
+            <div class="cmd__name cmd__name--plain">Коммит и git push</div>
+            <div class="cmd__hint">файлы, composer, миграции</div>
+          </div>
+          <div class="cmd__arr">›</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <!-- /pipeline -->
+
+  <!-- ═══ DETAIL ═══ -->
+  <div class="detail" id="detail">
+    <div class="detail__empty" id="detailEmpty">
+      <div class="detail__empty-glyph">◇</div>
+      <div class="detail__empty-label">Выбери команду</div>
+      <div class="detail__empty-sub">Нажми на любой блок в pipeline слева, чтобы увидеть что команда делает</div>
+    </div>
+    <div class="detail__content" id="detailContent"></div>
+  </div>
+
+</main>
+
+<script>
+/* ─── Data ─── */
+const CMDS = {
+  'design-direction-init': {
+    label: '/design-direction-init',
+    isCmd: true,
+    stage: 'design',
+    stageLabel: 'Дизайн',
+    tone: 'design',
+    desc: 'Определяет визуальное направление проекта — по референсам или по каталогу стилей — и создаёт описание направления вместе с тремя JSON-файлами дизайн-системы.',
+    before: 'Нужен <code>product-overview.md</code> от <code>/spec-init</code>. Референсы не обязательны: положишь изображение в <code>.docs/design/refs/</code> — пойдёт по нему, не положишь — предложит направления из каталога.',
+    steps: [
+      'Читает <code>product-overview.md</code> и <code>features.md</code> — тип проекта уже известен, повторно не спрашивает',
+      '<b>Есть референсы:</b> анализирует изображения — цвета, типографику, карточки, отступы, общий стиль',
+      '<b>Нет референсов:</b> через скилл <code>design-styles</code> предлагает 3 подходящих направления и показывает список всех остальных из каталога',
+      'Создаёт <code>direction.md</code>: цвета, шрифты, UI-принципы, ограничения, структура страниц',
+      'Генерирует три JSON: токены, универсальные элементы и компоненты именно этого продукта',
+    ],
+    creates: [
+      { path: '.docs/design/direction.md', tag: 'создаёт', type: 'create' },
+      { path: '.docs/design/system/variables.json', tag: 'создаёт', type: 'create' },
+      { path: '.docs/design/system/common-elements.json', tag: 'создаёт', type: 'create' },
+      { path: '.docs/design/system/app-components.json', tag: 'создаёт', type: 'create' },
+    ],
+    after: 'Запусти <code>/design-system-init</code> — сгенерирует дизайн-систему на основе direction.md и трёх JSON.',
+  },
+  'design-system-init': {
+    label: '/design-system-init',
+    isCmd: true,
+    stage: 'design',
+    stageLabel: 'Дизайн',
+    tone: 'design',
+    desc: 'Генерирует полную дизайн-систему: CSS-переменные, BEM-блоки, JS-модули и три HTML-страницы каталога — токены, общие элементы, компоненты приложения.',
+    before: 'Нужны <code>direction.md</code> и три JSON в <code>.docs/design/system/</code>. Всё это создаёт <code>/design-direction-init</code>.',
+    steps: [
+      'Читает <code>direction.md</code>, <code>variables.json</code>, <code>common-elements.json</code>, <code>app-components.json</code>',
+      'Создаёт полную структуру CSS: <code>vars.css</code> (переменные), <code>reset.css</code>, <code>base.css</code>, BEM-блоки, секции, utils',
+      'Все значения в CSS — через переменные, никакого хардкода',
+      'Генерирует JS-модули: <code>modal.js</code>, <code>tabs.js</code>, <code>accordion.js</code>, точка входа <code>main.js</code>',
+      'Создаёт три живые страницы в <code>prototypes/ui/</code> с навигацией в сайдбаре слева: страницы (токены → общие элементы → компоненты приложения) и разделы текущей страницы',
+      'Прогоняет результат через <code>design-slop</code> и проверяет страницы в браузере',
+    ],
+    creates: [
+      { path: 'prototypes/ui/ui.html — визуальные токены', tag: 'создаёт', type: 'create' },
+      { path: 'prototypes/ui/general.html — универсальные UI-элементы', tag: 'создаёт', type: 'create' },
+      { path: 'prototypes/ui/app-components.html — компоненты приложения', tag: 'создаёт', type: 'create' },
+      { path: 'assets/css/ (14+ файлов по BEM)', tag: 'создаёт', type: 'create' },
+      { path: 'assets/js/ (main.js + modules/)', tag: 'создаёт', type: 'create' },
+      { path: 'assets/img/icons/', tag: 'создаёт', type: 'create' },
+    ],
+    after: 'Открой <code>prototypes/ui/ui.html</code> в браузере и проверь. Если всё хорошо — запусти <code>/prototype-init</code>.',
+  },
+  'prototype-init': {
+    label: '/prototype-init',
+    isCmd: true,
+    stage: 'design',
+    stageLabel: 'Дизайн',
+    tone: 'design',
+    desc: 'Предлагает список страниц для прототипирования, согласовывает с тобой и генерирует полноценные HTML-прототипы на основе готовой дизайн-системы.',
+    before: 'Нужен файл <code>prototypes/ui/ui.html</code>. Если его нет — сначала <code>/design-system-init</code>.',
+    steps: [
+      'Читает <code>product-overview.md</code>, <code>features.md</code>, <code>direction.md</code>',
+      'Предлагает список: до 4 публичных страниц + до 4 страниц админки — только самые важные',
+      'Ждёт твоего подтверждения или правок, затем генерирует',
+      'Прототипы: полноценный HTML-документ, реальный контент, все стили через CSS-переменные',
+      'Адаптивность обязательна: от 320px до 1440px, без inline-стилей',
+    ],
+    creates: [
+      { path: 'prototypes/*.html (публичная часть)', tag: 'создаёт', type: 'create' },
+      { path: 'prototypes/admin/*.html (страницы админки)', tag: 'создаёт', type: 'create' },
+    ],
+    after: 'Открой прототипы в браузере, проверь отображение. Затем запусти <code>/prototype-map-init</code>.',
+  },
+  'prototype-map-init': {
+    label: '/prototype-map-init',
+    isCmd: true,
+    stage: 'design',
+    stageLabel: 'Дизайн',
+    tone: 'design',
+    desc: 'Изучает все созданные прототипы и документирует их структуру — чтобы агент знал откуда брать разметку при реализации.',
+    before: 'В папке <code>prototypes/</code> должны быть HTML-файлы. Сначала запусти <code>/prototype-init</code>.',
+    steps: [
+      'Читает все <code>.html</code> файлы из <code>prototypes/</code> и <code>prototypes/admin/</code>',
+      'Анализирует CSS-блоки из <code>assets/css/blocks/</code>',
+      'Описывает каждую страницу: назначение, содержимое, переходы между страницами',
+      'Документирует переиспользуемые компоненты с указанием на каких страницах используются',
+      'Создаёт <code>prototype-map.md</code> — навигационную карту для агента при реализации',
+    ],
+    creates: [
+      { path: '.docs/product/prototype-map.md', tag: 'создаёт', type: 'create' },
+    ],
+    after: 'Запусти <code>/phase-init</code> чтобы спланировать первую фазу. Без prototype-map.md агент не знает про прототипы и изобретает разметку сам — шаг обязательный.',
+  },
+  'spec-init': {
+    label: '/spec-init',
+    isCmd: true,
+    stage: 'product',
+    stageLabel: 'Продукт',
+    tone: 'product',
+    desc: 'Первая команда проекта. Проводит структурированное интервью в трёх блоках: описание продукта, backlog фич и настройка локальной среды для браузерных проверок.',
+    before: 'Ничего особенного. Просто запусти и отвечай на вопросы. Это точка входа во весь пайплайн.',
+    steps: [
+      '<b>Блок 1 — Продукт:</b> задаёт 5 вопросов — название, идея, аудитория, проблема, сценарий',
+      'Сразу записывает <code>product-overview.md</code> после твоих ответов',
+      '<b>Блок 2 — Фичи:</b> предлагает список по уровням — Базовый / Стандартный / Расширенный',
+      'На каждую фичу отвечаешь: <b>да</b> / <b>нет</b> / <b>не знаю</b> (попадёт в «под вопросом»)',
+      'Записывает <code>features.md</code> — backlog с категоризацией и пометками',
+      '<b>Блок 3 — Среда:</b> сам находит порт в <code>../.env</code> (<code>HOST_PORT</code>), уточняет чем тестировать — Claude in Chrome или Playwright',
+      'Записывает адрес проекта в <code>CLAUDE.md</code> — дальше порт нигде не хардкодится',
+    ],
+    creates: [
+      { path: '.docs/product/product-overview.md', tag: 'создаёт', type: 'create' },
+      { path: '.docs/product/features.md', tag: 'создаёт', type: 'create' },
+      { path: 'CLAUDE.md — секция «Локальная среда»', tag: 'обновляет', type: 'update' },
+    ],
+    after: 'Запусти <code>/design-direction-init</code> чтобы определить дизайн проекта.',
+  },
+  'phase-init': {
+    label: '/phase-init',
+    isCmd: true,
+    stage: 'cycle',
+    stageLabel: 'Цикл разработки',
+    tone: 'cycle',
+    desc: 'Планирует одну сфокусированную, завершаемую фазу разработки — минимальный блок функциональности с чёткими границами.',
+    before: 'Нужны <code>product-overview.md</code> и <code>features.md</code>. Для Phase 1 агент сам определит MVP. Для следующих — спросит что делать.',
+    steps: [
+      '<b>Первая фаза:</b> определяет MVP — один сквозной сценарий (публичная часть + минимальная админка)',
+      '<b>Следующие фазы:</b> спрашивает «Что должно работать после этой фазы?»',
+      'Проверяет прототипы в <code>prototypes/</code> и ссылается на них',
+      'Анализирует зависимости и разбивает работу на 1–3 таска',
+      'Создаёт <code>phase-N.md</code>: маршруты, таблицы БД, список файлов, Definition of Done',
+    ],
+    creates: [
+      { path: '_phases/phase-N.md', tag: 'создаёт', type: 'create' },
+    ],
+    after: 'Запусти <code>/phase-execute</code> — агент пройдёт всю фазу сам. Если хочешь вести таски вручную: <code>/task-init</code> → укажи «Таск 1» из созданного phase-N.md.',
+  },
+  'phase-execute': {
+    label: '/phase-execute',
+    isCmd: true,
+    stage: 'cycle',
+    stageLabel: 'Цикл разработки',
+    tone: 'cycle',
+    desc: 'Выполняет всю фазу целиком и автономно: сам пишет TASK.md на каждый таск, реализует его и проверяет результат в браузере. Заменяет собой ручную связку /task-init → «Реализуй задачу» → проверка DoD.',
+    before: 'Нужен готовый <code>phase-N.md</code> с разделом «Порядок реализации». Номер фазы передаётся аргументом: <code>/phase-execute 3</code>. Без аргумента агент возьмёт последнюю фазу и переспросит — это единственное место, где он ждёт ответа. Проект должен быть запущен: адрес агент берёт из <code>CLAUDE.md</code> или <code>../.env</code>, не хардкодит.',
+    steps: [
+      'Читает <code>phase-N.md</code> целиком + архитектурные правила, <code>.docs/specs/</code> и прототипы фазы',
+      'Из раздела «Порядок реализации» собирает упорядоченный список тасков — это итерации цикла',
+      '<b>На каждом таске:</b> сам генерирует <code>TASK.md</code> — Scope, Out of scope, acceptance criteria — без вопросов',
+      'Реализует таск по specs: SQL только в models, вывод через <code>e()</code>, вёрстка и классы из прототипов',
+      'Проверяет в браузере фактически: открывает маршруты, отправляет формы, смотрит консоль и вкладку сети',
+      'Если проверка не прошла — чинит и проверяет заново, пока критерии таска не выполнятся. Только потом следующий таск',
+      'Фиксирует документацию по ходу: бизнес-логика, модули, интеграции, схема БД — сразу после проверки таска',
+      'В конце — отчёт: список тасков, затронутые файлы, чеклист Definition of Done фазы',
+    ],
+    creates: [
+      { path: 'TASK.md — перезаписывается на каждом таске', tag: 'создаёт', type: 'create' },
+      { path: 'файлы из «Файлы для создания» в phase-N.md', tag: 'создаёт', type: 'create' },
+      { path: '.docs/product/logic/, .docs/modules/, .docs/integrations/', tag: 'обновляет', type: 'update' },
+    ],
+    after: 'Фаза готова и проверена → <code>/phase-report-init</code>. Если какой-то пункт DoD агент отметил <code>[ ]</code> — сначала разбери что осталось.',
+  },
+  'task-init': {
+    label: '/task-init',
+    isCmd: true,
+    stage: 'cycle',
+    stageLabel: 'Цикл разработки',
+    tone: 'cycle',
+    desc: 'Создаёт детальное техническое задание для агента с конкретными файлами, acceptance criteria и чёткими границами задачи.',
+    before: 'Нужен готовый <code>phase-N.md</code>. При запуске укажи какой таск из фазы создаём.',
+    steps: [
+      'Читает все файлы фаз, <code>features.md</code>, архитектурные правила, глобальный DoD',
+      'Задаёт вопросы одним блоком: что реализовать, файлы, что НЕ входит, критерии приёмки',
+      'Если не знаешь ответ — пиши «предложи», агент выведет конкретный обоснованный вариант',
+      'После подтверждения создаёт <code>TASK.md</code> с реальными путями файлов и проверяемыми сценариями',
+    ],
+    creates: [
+      { path: 'TASK.md', tag: 'создаёт', type: 'create' },
+    ],
+    after: 'Скажи агенту: <code>Реализуй задачу из TASK.md. Следуй specs из .docs/.</code>',
+  },
+  'implement': {
+    label: '«Реализуй задачу из TASK.md»',
+    isCmd: false,
+    stage: 'cycle',
+    stageLabel: 'Цикл разработки',
+    tone: 'cycle',
+    desc: 'Агент читает TASK.md и реализует задачу: создаёт контроллеры, модели, шаблоны, стили — строго в рамках Scope.',
+    before: 'Нужен готовый <code>TASK.md</code>. Команда: «Реализуй задачу из TASK.md. Следуй specs из .docs/.»',
+    steps: [
+      'Читает <code>TASK.md</code> и все релевантные документы из <code>.docs/</code>',
+      'Создаёт или изменяет только файлы из раздела Scope — ничего лишнего, никакого рефакторинга',
+      'Следует правилам: SQL только в models, вывод только через <code>e()</code>, POST → PRG-паттерн',
+      'Берёт разметку и CSS-классы из прототипов — не придумывает новую структуру',
+      'Отчитывается: что сделано и что проверить вручную',
+    ],
+    creates: [
+      { path: 'файлы из раздела Scope в TASK.md', tag: 'создаёт', type: 'create' },
+    ],
+    after: 'Проверь DoD вручную в браузере — каждый пункт из раздела Definition of Done в phase-N.md.',
+  },
+  'dod-check': {
+    label: 'Проверка DoD',
+    isCmd: false,
+    stage: 'cycle',
+    stageLabel: 'Цикл разработки',
+    tone: 'neutral',
+    desc: 'Ручная проверка результата в браузере — тестируешь каждый пункт Definition of Done из phase-N.md.',
+    before: 'Агент завершил реализацию таска.',
+    steps: [
+      'Открываешь <code>phase-N.md</code> → раздел Definition of Done',
+      'Проходишь каждый пункт вручную: открываешь страницу, заполняешь форму, удаляешь запись',
+      'Типично: страница открывается, данные из БД видны, форма сохраняет, редирект работает',
+      'Если всё ок → следующий таск или <code>/phase-report-init</code>',
+      'Если есть проблема → описываешь баг агенту, он фиксит, проверяешь снова',
+    ],
+    creates: [],
+    after: 'Все таски фазы выполнены → <code>/phase-report-init</code>. Остались таски → снова <code>/task-init</code>.',
+  },
+  'phase-report-init': {
+    label: '/phase-report-init',
+    isCmd: true,
+    stage: 'cycle',
+    stageLabel: 'Цикл разработки',
+    tone: 'cycle',
+    desc: 'Фиксирует итоги завершённой фазы в структурированном отчёте — что сделано, как решено, какие файлы затронуты.',
+    before: 'Все таски фазы выполнены, DoD пройден — вручную или через <code>/phase-execute</code>.',
+    steps: [
+      'Определяет фазу: из аргумента <code>/phase-report-init 3</code> или берёт последнюю в <code>_phases/</code>',
+      'Вопросов не задаёт — пишет отчёт сразу',
+      'Читает <code>phase-N.md</code> и <code>TASK.md</code>, вытаскивает правки и отклонения из текущего чата',
+      'Создаёт отчёт: что сделано, схема решения, затронутые файлы, acceptance criteria',
+      'Все пункты DoD отмечает как выполненные <code>[x]</code>',
+    ],
+    creates: [
+      { path: '_phases/phase-N-report.md', tag: 'создаёт', type: 'create' },
+    ],
+    after: '<code>/phase-init</code> для следующей фазы. Или <code>/dev-log-update</code> если рабочая сессия заканчивается.',
+  },
+  'dev-log-update': {
+    label: '/dev-log-update',
+    isCmd: true,
+    stage: 'session',
+    stageLabel: 'Конец сессии',
+    tone: 'session',
+    desc: 'Добавляет краткую запись в журнал разработки — итог сессии в 3–6 тезисах на основе завершённых фаз.',
+    before: 'Запускай в конце каждой рабочей сессии, после завершения всей работы.',
+    steps: [
+      'Читает отчёты завершённых фаз — раздел «Что сделано»',
+      'Читает существующий <code>dev-log.md</code> чтобы не дублировать записи',
+      'Спрашивает: что ещё добавить? (баги, архитектурные решения, изменения)',
+      'Дописывает в конец файла новую запись: дата, заголовок, 3–6 тезисов',
+    ],
+    creates: [
+      { path: '.docs/dev-log.md', tag: 'обновляет', type: 'update' },
+    ],
+    after: 'Сессия задокументирована. До следующей!',
+  },
+  'security-audit': {
+    label: '/security-audit',
+    isCmd: true,
+    stage: 'security',
+    stageLabel: 'Безопасность',
+    tone: 'security',
+    desc: 'Аудит проекта по 12 категориям уязвимостей. Сохраняет отчёт с чек-листом, проходит по нему вместе с тобой и закрывает уязвимости, отмечая каждый пункт. В конце фиксирует в отчёте, что изменения внесены и применены.',
+    before: 'Запускай, когда в проекте уже есть код: контроллеры, модели, шаблоны. Обязательно — перед первой выкладкой на сервер. Если прошлый аудит не закрыт, команда сама предложит продолжить его.',
+    steps: [
+      'Читает весь проект: контроллеры, модели, шаблоны, JS, конфиги, <code>.htaccess</code>, <code>migrate.php</code>, <code>server-check.php</code>, хук выкладки',
+      'Проверяет 12 категорий: XSS, SQL-инъекции, CSRF, доступ, загрузка файлов, пути, валидация, утечки, заголовки, JS, прочее, сервер и служебные скрипты',
+      'Сохраняет отчёт: шапка со статусом, <b>чек-лист</b> H-01, M-01, L-01…, находки с файлом, строкой, угрозой и фиксом',
+      'Предлагает пройти чек-лист: весь, только HIGH или по одному с объяснением',
+      'Каждый пункт: исправляет, проверяет (<code>php -l</code>, браузер, повторный поиск) и сразу отмечает <code>[x]</code> в отчёте',
+      'После каждой группы HIGH → MEDIUM → LOW показывает итог и ждёт подтверждения',
+      'В конце обновляет шапку отчёта и раздел «Исправления»: изменения внесены и применены, какие файлы, миграции, что проверено, что осталось открытым',
+    ],
+    creates: [
+      { path: '.docs/security/audit-ГГГГ-ММ-ДД.md', tag: 'создаёт', type: 'create' },
+      { path: 'исправленные файлы проекта', tag: 'обновляет', type: 'update' },
+      { path: '.docs/app/security-rules.md — если менялись правила', tag: 'обновляет', type: 'update' },
+    ],
+    after: 'Отложенные пункты остаются открытыми в чек-листе — вернуться к ним: <code>/security-audit продолжить</code>. Исправления применены локально; на сайт они попадут с выкладкой — коммит и <code>git push</code>.',
+  },
+  'seo-audit': {
+    label: '/seo-audit',
+    isCmd: true,
+    stage: 'seo',
+    stageLabel: 'SEO и AI-агенты',
+    tone: 'seo',
+    desc: 'Аудит публичной части сайта для поисковиков и AI-агентов: индексация, дубли, мета-теги, превью в соцсетях, структура, изображения, JSON-LD, скорость, llms.txt и политика AI-ботов. Сохраняет отчёт с чек-листом в корне проекта, вносит исправления вместе с тобой и отмечает каждый пункт. В конце фиксирует в отчёте, что изменения внесены и применены.',
+    before: 'Запускай, когда публичные страницы уже сверстаны и наполнены, — обязательно перед запуском сайта и после заметных изменений публичной части. Админка и вход не оптимизируются: команда только проверит, что они закрыты от индексации. Если прошлый аудит не закрыт, команда сама предложит продолжить его.',
+    steps: [
+      'Собирает список публичных страниц по <code>config/routes.php</code>, читает их контроллеры, шаблоны, <code>head.tpl</code>, CSS/JS и <code>.htaccess</code>',
+      'Открывает сайт по локальному адресу: коды ответа, фактический HTML без JS, <code>/robots.txt</code>, <code>/sitemap.xml</code>, <code>/llms.txt</code>, несуществующий URL',
+      'Проверяет 10 категорий: индексация, дубли и canonical, мета-теги, Open Graph, заголовки и ссылки, изображения, JSON-LD, скорость, AI-агенты, языки',
+      'Сохраняет отчёт в корне: шапка с датой и статусом, <b>чек-лист</b> H-01, M-01, L-01…, таблица страниц, находки с URL, файлом и тем, что сделать',
+      'Спрашивает решения, которые за тебя не принять: какие AI-боты пускать, тексты описаний, картинка для превью',
+      'Предлагает пройти чек-лист: весь, только HIGH или по одному с объяснением',
+      'Каждый пункт: вносит изменение по правилам проекта (маршрут и контроллер для robots/sitemap/llms.txt, переменные в <code>head.tpl</code>, миграция для новых полей), проверяет <code>curl</code>, <code>php -l</code>, валидность JSON-LD и XML, браузером — и сразу отмечает <code>[x]</code>',
+      'В конце обновляет шапку отчёта и раздел «Изменения»: внесены и применены, какие файлы и адреса, что проверено, что осталось, что сделать после выкладки',
+    ],
+    creates: [
+      { path: 'seo-audit-ГГГГ-ММ-ДД.md — в корне проекта', tag: 'создаёт', type: 'create' },
+      { path: 'исправленные файлы проекта, маршруты robots.txt / sitemap.xml / llms.txt', tag: 'обновляет', type: 'update' },
+      { path: '.docs/modules/seo.md — если появились SEO-механизмы', tag: 'обновляет', type: 'update' },
+    ],
+    after: 'Отложенные пункты остаются открытыми в чек-листе — вернуться к ним: <code>/seo-audit продолжить</code>. Отчёт на сервер не выкладывается (<code>deploy/ignore</code>). После <code>git push</code> проверь <code>/robots.txt</code> и <code>/sitemap.xml</code> на боевом домене и добавь sitemap в Search Console и Яндекс Вебмастер.',
+  },
+  'deploy-init': {
+    label: '/deploy-init',
+    isCmd: true,
+    stage: 'deploy',
+    stageLabel: 'Публикация',
+    tone: 'deploy',
+    desc: 'Проводит через первую публикацию сайта по шагам: SSH-доступ к серверу (и создание ключа, если его нет), git-репозиторий на сервере с хуком выкладки, первый push и проверку сайта. Дальше сайт обновляется обычным git push.',
+    before: 'Нужен хостинг или VPS с <b>SSH-доступом</b>, на сервере — git и PHP 8 в консоли (агент проверит сам). Подготовь адрес сервера, логин, порт SSH и домен. Пароль в чат не присылай: его ты введёшь сам в терминале, когда агент попросит. Нет SSH — выкладка вручную по <code>.docs/app/deployment.md</code>.',
+    steps: [
+      '<b>Git локально:</b> создаёт репозиторий, если его нет, проверяет, что <code>config/local.php</code> и база не попадут в git, предлагает первый коммит',
+      '<b>SSH-ключ:</b> находит готовый или даёт команду <code>ssh-keygen</code> — её ты запускаешь сам в отдельном окне терминала (passphrase вводишь ты)',
+      '<b>Доступ к серверу:</b> показывает отпечаток сервера, кладёт ключ через <code>ssh-copy-id</code> или панель хостинга, записывает алиас в <code>~/.ssh/config</code> и проверяет вход без пароля',
+      '<b>Разведка:</b> сам смотрит на сервере git, версию PHP в консоли, composer и папку сайта. Ничего не меняет, пока ты не подтвердишь план',
+      '<b>Сервер:</b> создаёт репозиторий <code>~/repos/проект.git</code> вне папки сайта и ставит хук <code>deploy/post-receive</code>; локально записывает сервер как remote <code>origin</code>. Если <code>origin</code> уже занят (GitHub) — предложит отправлять и туда, и на сервер одним push',
+      '<b>Первая выкладка:</b> <code>git push -u origin main</code> — файлы на сайт, composer, база создаётся миграциями. <code>-u</code> привязывает ветку <code>main</code> к серверу, поэтому дальше хватает просто <code>git push</code>',
+      '<b>Настройка сервера:</b> создаёт <code>config/local.php</code> с адресом сайта (<code>SITE_URL</code>), web-ключи миграций и проверки оставляет выключенными — с SSH они не нужны',
+      '<b>Проверка:</b> прогоняет <code>server-check.php</code>, открывает сайт и просит сразу сменить пароль админа',
+      'Записывает параметры сервера (без паролей) в <code>.docs/app/git-deploy.md</code>',
+    ],
+    creates: [
+      { path: '~/.ssh/id_ed25519 — ключ, если его не было (создаёшь ты)', tag: 'создаёт', type: 'create' },
+      { path: '~/.ssh/config — алиас сервера', tag: 'обновляет', type: 'update' },
+      { path: 'сервер: ~/repos/проект.git + хук выкладки', tag: 'создаёт', type: 'create' },
+      { path: 'сервер: папка сайта, config/local.php, база', tag: 'создаёт', type: 'create' },
+      { path: '.docs/app/git-deploy.md — «Сервер этого проекта»', tag: 'обновляет', type: 'update' },
+    ],
+    after: 'Дальше публикация — коммит и <code>git push</code>. Читай вывод push: строки <code>remote: deploy: …</code> показывают результат миграций. Перед крупной выкладкой создай копию в <code>/admin/backups</code>.',
+  },
+  'git-push': {
+    label: 'Коммит и git push',
+    isCmd: false,
+    stage: 'deploy',
+    stageLabel: 'Публикация',
+    tone: 'deploy',
+    desc: 'Обычная выкладка после настройки через /deploy-init. Два действия: попросить агента сделать коммит и запустить в терминале, в папке проекта, команду git push. Хук на сервере принимает push в main и обновляет сайт сам.',
+    before: 'Сервер уже настроен через <code>/deploy-init</code>. Изменения проверены локально, миграции применены у тебя, ты в ветке <code>main</code> (проверить: <code>git branch</code>). Другие ветки сервер принимает, но на сайт не выкладывает.',
+    steps: [
+      '<b>Сохрани изменения в коммит:</b> скажи агенту «сделай коммит». Вручную — <code>git add -A</code>, затем <code>git commit -m "что изменилось"</code>',
+      '<b>Отправь на сервер:</b> в терминале, в папке проекта — <code>git push</code>. Больше ничего указывать не нужно: <code>/deploy-init</code> записал сервер как <code>origin</code> и привязал к нему ветку <code>main</code>',
+      '<b>Дальше сервер всё делает сам.</b> Выкладывает файлы коммита в папку сайта. Документация, прототипы, <code>.claude/</code> и всё из <code>deploy/ignore</code> на сервер не попадают',
+      'Удалённые из git файлы удаляются и с сайта. База, загрузки, <code>config/local.php</code> и логи не трогаются',
+      'Если менялись <code>composer.json</code>/<code>composer.lock</code> — запускает <code>composer install --no-dev</code>',
+      'Есть новые миграции — сначала снимает слепок базы <code>database/predeploy-…</code>, потом запускает <code>migrate.php</code>',
+      'Пишет строку в <code>storage/logs/deploy.log</code>: дата, коммит, статус',
+      'Читай вывод в терминале: строки <code>remote: deploy: …</code> — это отчёт сервера. Ошибка миграции видна там же: исправляешь <b>новым коммитом</b> и снова делаешь <code>git push</code>',
+    ],
+    creates: [
+      { path: 'сервер: файлы сайта', tag: 'обновляет', type: 'update' },
+      { path: 'сервер: database/database.sqlite — миграции', tag: 'обновляет', type: 'update' },
+      { path: 'сервер: storage/logs/deploy.log', tag: 'обновляет', type: 'update' },
+    ],
+    after: 'Открой сайт и проверь изменения. Откат кода — <code>git revert</code> и push; схема базы назад не откатывается — для этого слепок <code>predeploy-…</code> или копия из <code>/admin/backups</code>. Правила — <code>.docs/app/git-deploy.md</code>.',
+  },
+};
+
+/* ─── Render ─── */
+function renderDetail(id) {
+  const d = CMDS[id];
+  if (!d) return;
+
+  const SECTION_LABELS = ['Нужно до запуска', 'Что происходит', 'Создаёт / изменяет', 'После завершения'];
+
+  const stepsHtml = d.steps.map((s, i) => `
+    <li class="step">
+      <span class="step__n">${i + 1}</span>
+      <span class="step__text">${s}</span>
+    </li>
+  `).join('');
+
+  const filesHtml = d.creates.length
+    ? d.creates.map(f => `
+        <li class="file">
+          <span class="file__icon">◆</span>
+          <span class="file__path">${f.path}</span>
+          <span class="file__tag file__tag--${f.type}">${f.tag}</span>
+        </li>
+      `).join('')
+    : `<li><span class="files__empty">— нет файлов на выходе</span></li>`;
+
+  const titleHtml = d.isCmd
+    ? `<span class="mono"><span class="slash">/</span>${d.label.slice(1)}</span>`
+    : d.label;
+
+  const content = document.getElementById('detailContent');
+  content.dataset.tone = d.tone;
+  content.innerHTML = `
+    <div class="dh">
+      <div class="dh__eyebrow">
+        <span class="dh__eyebrow-dot"></span>
+        ${d.stageLabel}
+      </div>
+      <div class="dh__title">${titleHtml}</div>
+      <div class="dh__desc">${d.desc}</div>
+    </div>
+
+    <div class="detail__body">
+
+      <div class="ds">
+        <div class="ds__header">
+          <div class="ds__num">01</div>
+          <div class="ds__title">Нужно до запуска</div>
+          <div class="ds__rule"></div>
+        </div>
+        <div class="ibox ibox--before">${d.before}</div>
+      </div>
+
+      <div class="ds">
+        <div class="ds__header">
+          <div class="ds__num">02</div>
+          <div class="ds__title">Что происходит</div>
+          <div class="ds__rule"></div>
+        </div>
+        <ul class="steps">${stepsHtml}</ul>
+      </div>
+
+      <div class="ds">
+        <div class="ds__header">
+          <div class="ds__num">03</div>
+          <div class="ds__title">Создаёт / изменяет</div>
+          <div class="ds__rule"></div>
+        </div>
+        <ul class="files">${filesHtml}</ul>
+      </div>
+
+      <div class="ds">
+        <div class="ds__header">
+          <div class="ds__num">04</div>
+          <div class="ds__title">После завершения</div>
+          <div class="ds__rule"></div>
+        </div>
+        <div class="ibox ibox--after">${d.after}</div>
+      </div>
+
+    </div>
+  `;
+
+  document.getElementById('detailEmpty').style.display = 'none';
+  content.classList.remove('is-visible');
+  void content.offsetWidth;
+  content.classList.add('is-visible');
+}
+
+/* ─── Nav: сворачивание панели / drawer на мобильных ─── */
+const navRoot  = document.documentElement;
+const navBtn   = document.getElementById('navToggle');
+const navIcon  = document.getElementById('navIcon');
+const navScrim = document.getElementById('navScrim');
+
+const isMobile = () => window.matchMedia('(max-width: 1023.98px)').matches;
+const navIsOpen = () => navRoot.getAttribute('data-nav') !== 'closed';
+
+function setNav(open) {
+  navRoot.setAttribute('data-nav', open ? 'open' : 'closed');
+  navBtn.setAttribute('aria-expanded', String(open));
+  navBtn.setAttribute('aria-label', open ? 'Скрыть список команд' : 'Показать список команд');
+  navIcon.textContent = open ? '✕' : '☰';
+}
+
+navBtn.addEventListener('click', () => setNav(!navIsOpen()));
+navScrim.addEventListener('click', () => setNav(false));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isMobile() && navIsOpen()) setNav(false);
+});
+
+setNav(navIsOpen());
+
+/* ─── Click ─── */
+document.getElementById('pipeline').addEventListener('click', e => {
+  const card = e.target.closest('.cmd');
+  if (!card || !card.dataset.cmd) return;
+  document.querySelectorAll('.cmd.is-active').forEach(c => c.classList.remove('is-active'));
+  card.classList.add('is-active');
+  renderDetail(card.dataset.cmd);
+  document.getElementById('detail').scrollTop = 0;
+  // На мобильном панель перекрывает контент — после выбора убираем её
+  if (isMobile()) setNav(false);
+});
+
+/* ─── Theme toggle ─── */
+(function () {
+  const root  = document.documentElement;
+  const btn   = document.getElementById('themeToggle');
+  const icon  = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+
+  // Кнопка показывает тему, в которую переключит, а не текущую
+  function paint() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    icon.textContent  = dark ? '☀' : '☾';
+    label.textContent = dark ? 'Светлая' : 'Тёмная';
+    btn.setAttribute('aria-pressed', String(dark));
+  }
+
+  btn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('pipeline-theme', next); } catch (e) {}
+    paint();
+  });
+
+  paint();
+})();
+
+/* ─── Init ─── */
+window.addEventListener('DOMContentLoaded', () => {
+  const first = document.querySelector('.cmd[data-cmd="spec-init"]');
+  if (first) { first.classList.add('is-active'); renderDetail('spec-init'); }
+});
+</script>
+</body>
+</html>

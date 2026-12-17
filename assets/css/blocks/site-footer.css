@@ -1,0 +1,29 @@
+/*
+Подвал. Отдельной заливки нет — от страницы его отделяет одна линия,
+как и остальные горизонтали в интерфейсе.
+*/
+
+.site-footer {
+	border-top: 1px solid var(--color-border);
+	padding: var(--space-6) 0 var(--space-7);
+}
+
+.site-footer__inner {
+	max-width: var(--container-width);
+	margin: 0 auto;
+	padding: 0 var(--space-5);
+
+	@media (min-width: 900px) {
+		padding: 0 var(--space-6);
+	}
+}
+
+.site-footer__copy {
+	color: var(--color-text-faint);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-3xs);
+	font-weight: var(--weight-medium);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: var(--tracking-meta);
+	text-transform: uppercase;
+}

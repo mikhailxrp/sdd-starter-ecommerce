@@ -1,0 +1,117 @@
+/*
+Шапка. Логотип и навигация стоят одной группой слева — раздел
+воспринимается как продолжение названия, а не как отдельная ось.
+Справа остаётся только переключатель темы.
+*/
+
+.site-header {
+	border-bottom: 1px solid var(--color-border);
+	background-color: var(--color-bg-primary);
+}
+
+.site-header__inner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-5);
+	max-width: var(--container-width);
+	margin: 0 auto;
+	padding: var(--space-4) var(--space-5);
+
+	@media (min-width: 900px) {
+		padding: 20px var(--space-6);
+	}
+}
+
+.site-header__logo {
+	color: var(--color-text-primary);
+	font-size: var(--font-size-lg);
+	font-weight: var(--weight-black);
+	letter-spacing: var(--tracking-heading);
+}
+
+.site-header__logo:hover {
+	color: var(--color-text-primary);
+}
+
+/*
+На узком экране три пункта меню рядом с логотипом и кнопками не помещаются —
+меню уходит отдельной строкой под них. Строка последняя, поэтому метка
+текущего раздела по-прежнему ложится на нижнюю границу шапки.
+*/
+.site-header__nav {
+	display: flex;
+	gap: var(--space-4);
+	margin-right: auto;
+
+	/*
+	На телефоне разделы не помещаются в ширину — ряд прокручивается
+	сам, а не растягивает страницу. Отступ снизу оставляет место линии
+	текущего раздела: иначе прокрутка обрезала бы её.
+	*/
+	@media (max-width: 599px) {
+		order: 1;
+		width: 100%;
+		gap: var(--space-5);
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding-bottom: calc(var(--space-4) + 1px);
+		margin-bottom: calc(var(--space-4) * -1 - 1px);
+	}
+}
+
+.site-header__link {
+	flex: none;
+}
+
+.site-header__link {
+	position: relative;
+	color: var(--color-text-faint);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+}
+
+.site-header__link:hover {
+	color: var(--color-text-primary);
+}
+
+/*
+Текущий раздел отмечен и цветом, и линией на границе шапки:
+цвет в одиночку не был бы виден без цветовосприятия.
+*/
+.site-header__link[aria-current="page"] {
+	color: var(--color-text-primary);
+}
+
+.site-header__link[aria-current="page"]::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(var(--space-4) * -1 - 1px);
+	height: 2px;
+	background-color: var(--color-accent);
+
+	@media (min-width: 900px) {
+		bottom: -21px;
+	}
+}
+
+/* Правая группа: вход/выход и переключатель темы. */
+.site-header__actions {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	margin-left: auto;
+}
+
+/* Под каким адресом вошли — служебная подпись, данные. */
+.site-header__user {
+	color: var(--color-text-muted);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-xs);
+
+	@media (max-width: 699px) {
+		display: none;
+	}
+}

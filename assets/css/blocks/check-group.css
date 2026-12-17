@@ -1,0 +1,54 @@
+/*
+Группа отчёта проверки целостности: заголовок со счётчиком, пояснение,
+таблица расхождений. Счётчик ноль — группа остаётся на месте: видно,
+что проверка была, а не пропущена.
+*/
+
+:root {
+	--check-group-count-bg: var(--color-bg-secondary);
+	--check-group-count-color: var(--color-text-muted);
+	--check-group-count-problem-bg: var(--color-warning-soft);
+	--check-group-count-problem-color: var(--color-warning);
+}
+
+.check-group {
+	padding: var(--space-6) 0;
+	border-top: 1px solid var(--color-border);
+}
+
+.check-group__head {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-3);
+}
+
+.check-group__title {
+	font-size: var(--font-size-xl);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-heading);
+}
+
+.check-group__count {
+	min-width: 28px;
+	padding: 2px var(--space-2);
+	border-radius: var(--radius-pill);
+	background-color: var(--check-group-count-bg);
+	color: var(--check-group-count-color);
+	text-align: center;
+}
+
+.check-group__count--problem {
+	background-color: var(--check-group-count-problem-bg);
+	color: var(--check-group-count-problem-color);
+}
+
+.check-group__hint {
+	margin: var(--space-2) 0 var(--space-4);
+	color: var(--color-text-muted);
+	font-size: var(--font-size-sm);
+}
+
+/* Массовые действия над группой расхождений — над таблицей. */
+.check-group__actions {
+	margin-bottom: var(--space-4);
+}

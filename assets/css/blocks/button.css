@@ -1,0 +1,132 @@
+/*
+Кнопки. Все цвета и состояния — переменными в :root,
+компонент их только читает (см. .docs/specs/css-component-vars.md).
+
+Форма одна на все кнопки — таблетка. Различает их не форма, а вес
+поверхности: первичное действие залито чернилами, вторичное — бумагой,
+опасное остаётся контурным и цвет получает только под курсором.
+*/
+
+:root {
+	--btn-padding: 14px var(--space-5);
+	--btn-radius: var(--radius-pill);
+	--btn-font-size: var(--font-size-sm);
+	--btn-font-weight: var(--weight-semibold);
+
+	--btn-primary-bg: var(--color-text-primary);
+	--btn-primary-color: var(--color-bg-primary);
+	--btn-primary-hover-bg: #2a2e26;
+
+	--btn-ghost-color: var(--color-text-primary);
+	--btn-ghost-bg: var(--color-bg-secondary);
+	--btn-ghost-hover-bg: var(--color-bg-tertiary);
+
+	--btn-danger-color: var(--color-text-muted);
+	--btn-danger-border: var(--color-border-strong);
+	--btn-danger-hover-color: var(--color-danger);
+	--btn-danger-hover-bg: var(--color-danger-soft);
+
+	/* Зелёная шайба у первичного действия. Стрелка внутри неё нарисована
+	   SVG в data-URI: юникод-глиф зависит от шрифта и не поддаётся
+	   управлению толщиной штриха. */
+	--btn-chip-size: 24px;
+}
+
+.dark-mode {
+	--btn-primary-hover-bg: #ffffff;
+	--btn-primary-color: #111310;
+	--btn-primary-bg: #f3f3ef;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-3);
+	padding: var(--btn-padding);
+	border: 1px solid transparent;
+	border-radius: var(--btn-radius);
+	font-size: var(--btn-font-size);
+	font-weight: var(--btn-font-weight);
+	line-height: 1.2;
+	letter-spacing: var(--tracking-tight);
+	white-space: nowrap;
+	text-decoration: none;
+	transition: background-color 0.15s ease, border-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.btn:hover {
+	text-decoration: none;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.btn--primary {
+	padding-right: var(--space-4);
+	background-color: var(--btn-primary-bg);
+	color: var(--btn-primary-color);
+}
+
+.btn--primary:hover {
+	background-color: var(--btn-primary-hover-bg);
+	color: var(--btn-primary-color);
+}
+
+.btn--primary::after {
+	content: "";
+	width: var(--btn-chip-size);
+	height: var(--btn-chip-size);
+	flex: none;
+	border-radius: 50%;
+	background-color: var(--color-accent);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 12h6M12.5 8.5 16 12l-3.5 3.5' fill='none' stroke='%230b2417' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	background-size: contain;
+	background-repeat: no-repeat;
+}
+
+.btn--ghost {
+	background-color: var(--btn-ghost-bg);
+	color: var(--btn-ghost-color);
+}
+
+.btn--ghost:hover {
+	background-color: var(--btn-ghost-hover-bg);
+	color: var(--btn-ghost-color);
+}
+
+.btn--danger {
+	background-color: transparent;
+	color: var(--btn-danger-color);
+	border-color: var(--btn-danger-border);
+}
+
+.btn--danger:hover {
+	background-color: var(--btn-danger-hover-bg);
+	border-color: var(--btn-danger-hover-color);
+	color: var(--btn-danger-hover-color);
+}
+
+/* Кнопка-иконка: круглая, содержимое — рисованный SVG. */
+.btn--icon {
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	flex: none;
+	border-radius: 50%;
+}
+
+/* Компактная таблетка — для шапки, где рядом стоит кнопка темы 44px. */
+.btn--sm {
+	padding: 10px 18px;
+	font-size: var(--font-size-xs);
+
+	@media (pointer: coarse) {
+		min-height: 44px;
+		padding: 13px 20px;
+	}
+}

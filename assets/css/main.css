@@ -1,0 +1,61 @@
+/*
+Единая точка сборки стилей. Порядок обязателен:
+base → layouts → blocks → sections → utils.
+
+Каждый BEM-блок — отдельный файл в blocks/.
+Стили конкретной страницы — отдельный файл в sections/.
+*/
+
+/* Base */
+@import "./base/fonts.css";
+@import "./base/vars.css";
+@import "./base/reset.css";
+@import "./base/base.css";
+
+/* Layouts */
+@import "./layouts/container.css";
+
+/* Blocks */
+@import "./blocks/button.css";
+@import "./blocks/input.css";
+@import "./blocks/form.css";
+@import "./blocks/table.css";
+@import "./blocks/status.css";
+@import "./blocks/alert.css";
+@import "./blocks/site-header.css";
+@import "./blocks/site-footer.css";
+@import "./blocks/theme-toggle.css";
+@import "./blocks/post.css";
+@import "./blocks/post-list.css";
+@import "./blocks/page-list.css";
+@import "./blocks/empty-state.css";
+@import "./blocks/password-field.css";
+@import "./blocks/copy-field.css";
+@import "./blocks/image-field.css";
+@import "./blocks/back-link.css";
+@import "./blocks/pagination.css";
+@import "./blocks/meta-list.css";
+@import "./blocks/usage-list.css";
+@import "./blocks/file-thumb.css";
+@import "./blocks/file-table.css";
+@import "./blocks/file-toolbar.css";
+@import "./blocks/file-filter.css";
+@import "./blocks/file-card.css";
+@import "./blocks/check-group.css";
+@import "./blocks/toggle-field.css";
+@import "./blocks/presets.css";
+@import "./blocks/requirement-table.css";
+@import "./blocks/backup-table.css";
+@import "./blocks/file-input.css";
+@import "./blocks/log-table.css";
+@import "./blocks/log-filter.css";
+@import "./blocks/log-entry.css";
+
+/* Sections */
+@import "./sections/auth.css";
+@import "./sections/backups.css";
+@import "./sections/logs.css";
+
+/* Utils */
+@import "./utils/meta.css";
+@import "./utils/visually-hidden.css";

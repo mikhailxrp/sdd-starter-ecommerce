@@ -1,0 +1,37 @@
+/*
+Сообщение о результате. Успех залит акцентом целиком: это
+единственное место, где интерфейс сам сообщает о завершённом
+действии, и на белом листе такая плашка не требует пояснений.
+*/
+
+:root {
+	--alert-bg: var(--color-bg-secondary);
+	--alert-color: var(--color-text-primary);
+}
+
+.alert {
+	padding: var(--space-4) var(--space-5);
+	margin-bottom: var(--space-6);
+	max-width: none;
+	background-color: var(--alert-bg);
+	color: var(--alert-color);
+	border-radius: var(--radius-lg);
+	font-size: var(--font-size-base);
+	font-weight: var(--weight-semibold);
+}
+
+.alert--success {
+	--alert-bg: var(--color-accent);
+	--alert-color: var(--color-on-accent);
+}
+
+.alert--danger {
+	--alert-bg: var(--color-danger-soft);
+	--alert-color: var(--color-danger);
+}
+
+/* Предупреждение: действие прошло, но результат неполный (журнал показан не целиком). */
+.alert--warning {
+	--alert-bg: var(--color-warning-soft);
+	--alert-color: var(--color-warning);
+}

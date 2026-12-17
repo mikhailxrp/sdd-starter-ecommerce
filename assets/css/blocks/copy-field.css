@@ -1,0 +1,46 @@
+/*
+Поле с готовым адресом и кнопкой копирования. Поле только для чтения:
+адрес собирается из псевдонима, править его здесь нечего — но выделить
+и скопировать руками можно, поэтому это input, а не строка текста.
+
+Кнопка стоит рядом, а не внутри поля: подпись у неё словесная, под неё
+пришлось бы освобождать половину строки. На узком экране кнопка уходит
+под поле и растягивается на всю ширину.
+*/
+
+:root {
+	--copy-field-bg: var(--color-bg-secondary);
+	--copy-field-color: var(--color-text-muted);
+}
+
+.copy-field {
+	max-width: var(--container-narrow);
+	margin-bottom: var(--space-6);
+}
+
+.copy-field__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+.copy-field__input {
+	flex: 1 1 260px;
+	min-width: 0;
+	background-color: var(--copy-field-bg);
+	color: var(--copy-field-color);
+}
+
+/* Поле не редактируется, поэтому фон под курсором не темнеет:
+   подсветка обещала бы ввод, которого не будет. */
+.copy-field__input:hover {
+	background-color: var(--copy-field-bg);
+}
+
+.copy-field__button {
+	flex: 0 0 auto;
+
+	@media (max-width: 520px) {
+		flex: 1 1 100%;
+	}
+}

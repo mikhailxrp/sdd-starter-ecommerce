@@ -1,0 +1,23 @@
+/*
+Возврат на уровень выше над заголовком страницы. Стрелка нарисована
+маской из SVG и красится цветом текста.
+*/
+
+.back-link {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: 44px;
+	margin-bottom: var(--space-4);
+	color: var(--color-text-muted);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+}
+
+.back-link::before {
+	content: "";
+	width: 14px;
+	height: 14px;
+	background-color: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15 6l-6 6 6 6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}

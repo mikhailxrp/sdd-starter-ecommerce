@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Обработка картинок — загрузка, кроп, WebP</title>
+  <meta name="description"
+    content="Сервис обработки изображений: загруженные картинки режутся по центру, сжимаются и сохраняются в WebP в двух плотностях. Как работает, какие настройки есть и почему исходники не хранятся.">
+  <link rel="stylesheet" href="guide.css">
+  <script>
+    /*
+      Тему ставим до первой отрисовки, чтобы тёмная не мигала белым.
+      Приоритет: сохранённый выбор → системная тема → светлая.
+
+      Класс .dark-mode — то, что читает guide.css; атрибут data-theme
+      пишется тем же ключом ради pipeline.html, живущего на своём CSS.
+    */
+    (function ()
+    {
+      var t = null;
+      try { t = localStorage.getItem('pipeline-theme'); } catch (e) { }
+      if (t !== 'light' && t !== 'dark') {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark-mode', t === 'dark');
+    })();
+  </script>
+  <link rel="icon" type="image/x-icon" href="./assets/favicon/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/apple-touch-icon.png">
+</head>
+
+<body>
+
+  <div class="page">
+
+    <header class="guide-nav">
+      <a class="guide-nav__kit" href="index.html">sdd-starter-kit</a>
+      <nav aria-label="Страницы шаблона">
+        <ul class="guide-nav__list">
+          <li class="guide-nav__lead"><a class="guide-nav__link guide-nav__link--pipeline" href="pipeline.html"
+              target="_blank" rel="noopener">Pipeline</a></li>
+          <li><a class="guide-nav__link" href="index.html">Настройка проекта</a></li>
+          <li><a class="guide-nav__link" href="server-check.html">Проверка сервера</a></li>
+          <li><a class="guide-nav__link" href="images.html" aria-current="page">Картинки</a></li>
+          <li><a class="guide-nav__link" href="file-manager.html">Файлы</a></li>
+          <li><a class="guide-nav__link" href="smtp.html">Почта</a></li>
+          <li><a class="guide-nav__link" href="seed.html">Демо-данные</a></li>
+          <li><a class="guide-nav__link" href="migrations.html">Миграции</a></li>
+          <li><a class="guide-nav__link" href="updates-2026-09-14.html">Обновления 14.09.2026</a></li>
+        </ul>
+      </nav>
+      <div class="guide-nav__foot">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+          </svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+
+      <section class="intro">
+        <h1 class="intro__title reveal">Обработка картинок <span class="intro__title-kit">загрузка, кроп, WebP</span>
+        </h1>
+        <p class="intro__date reveal" style="--i: 1">Добавлено <time datetime="2026-09-18">18 сентября 2026 года</time>
+        </p>
+        <p class="intro__lede reveal" style="--i: 2">Всё, что загружают через формы проекта, проходит через один сервис:
+          файл проверяется, режется под нужные размеры, сжимается и сохраняется в WebP — в обычной и retina-версии.
+          Руками картинки готовить не нужно, редактор загружает то, что у него есть.</p>
+      </section>
+
+      <nav class="contents reveal" style="--i: 3" aria-label="Содержание">
+        <ol class="contents__list">
+          <li class="contents__item"><a class="contents__link" href="#why">Зачем это нужно</a></li>
+          <li class="contents__item"><a class="contents__link" href="#how">Что происходит с файлом при загрузке</a></li>
+          <li class="contents__item"><a class="contents__link" href="#settings">Настройки и где их менять</a></li>
+          <li class="contents__item"><a class="contents__link" href="#presets">Пресеты: размеры под места показа</a>
+          </li>
+          <li class="contents__item"><a class="contents__link" href="#no-source">Исходники не хранятся</a></li>
+          <li class="contents__item"><a class="contents__link" href="#page">Как версия попадает на страницу</a></li>
+          <li class="contents__item"><a class="contents__link" href="#limits">Границы и частые отказы</a></li>
+        </ol>
+      </nav>
+
+      <article class="update" id="why">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">1</span></div>
+        <div>
+          <h2 class="update__title">Зачем это нужно</h2>
+          <div class="update__body">
+            <p>Снимок с телефона весит 4–8 МБ и имеет размер около 4000 пикселей по длинной стороне. В карточке записи
+              он показывается в четырёхстах. Если положить файл на сайт как есть, посетитель скачает в десятки раз
+              больше, чем увидит, — и заплатит за это временем загрузки, особенно с мобильного.</p>
+            <p>Ровно поэтому обработка не оставлена на человека. Редактор выбирает файл в форме, а дальше сервис сам
+              приводит его к размерам, которые нужны вёрстке: <strong>один загруженный файл — набор готовых
+                версий</strong> под каждое место показа, в двух плотностях и в едином формате.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="how">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">2</span></div>
+        <div>
+          <h2 class="update__title">Что происходит с файлом при загрузке</h2>
+          <div class="update__body">
+            <ol class="marks">
+              <li><strong>Проверка.</strong> Вес, расширение и тип по содержимому файла, а не по тому, что прислал
+                браузер, плюс размер в пикселях — и в большую, и в меньшую сторону. Не прошло — форма возвращает
+                понятную ошибку, на диск ничего не попадает.</li>
+              <li><strong>Разворот по EXIF.</strong> Фотография с телефона лежит в файле боком, а поворот записан в
+                метаданных. Сервис читает его и ставит кадр как надо — иначе обложка легла бы набок.</li>
+              <li><strong>Кроп по центру.</strong> Из картинки вырезается область с пропорцией нужной версии и
+                приводится к её размеру — как <code>background-size: cover</code>, без полей и без искажения пропорций.
+                Лишнее по краям отрезается.</li>
+              <li><strong>Сжатие в WebP.</strong> Каждая версия сохраняется в WebP с качеством из пресета, какой бы
+                формат ни загрузили. На одном исходнике WebP при качестве 80 примерно на 45% легче JPEG того же
+                качества, при этом держит прозрачность PNG.</li>
+              <li><strong>Две плотности.</strong> Каждая версия пишется в 1x и 2x: на retina-экране браузер возьмёт файл
+                вдвое крупнее, на обычном — лёгкий.</li>
+              <li><strong>Запись в учёт.</strong> Пути всех версий, вес на диске, автор и время загрузки попадают в
+                таблицу <code>files</code> — это то, что показывает файловый менеджер в админке.</li>
+            </ol>
+            <p>Имя файлу даётся случайное, исходное имя остаётся только в базе. Раскладка на диске — по модулю, году и
+              месяцу:</p>
+            <pre class="snippet"><code>uploads/blog/2026/09/aac5cded34d3bdfe-card@1x.webp
+uploads/blog/2026/09/aac5cded34d3bdfe-card@2x.webp
+uploads/blog/2026/09/aac5cded34d3bdfe-full@1x.webp
+uploads/blog/2026/09/aac5cded34d3bdfe-full@2x.webp</code></pre>
+            <p>Это одна загруженная обложка записи: две версии по два файла. При удалении записи или замене обложки все
+              четыре файла уходят с диска вместе со строкой в <code>files</code>.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="settings">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">3</span></div>
+        <div>
+          <h2 class="update__title">Настройки и где их менять</h2>
+          <div class="update__body">
+            <p>Все параметры обработки собраны в одном файле — <code>config/images.php</code>. Код сервиса при этом не
+              трогают.</p>
+            <dl class="options">
+              <div class="options__row">
+                <dt class="options__name">IMAGE_ALLOWED_TYPES</dt>
+                <dd class="options__value">Что принимаем на загрузке: JPEG, PNG, WebP. Проверяется по содержимому файла.
+                </dd>
+              </div>
+              <div class="options__row">
+                <dt class="options__name">IMAGE_ALLOWED_EXTENSIONS</dt>
+                <dd class="options__value">Допустимые расширения имени: <code>jpg</code>, <code>jpeg</code>,
+                  <code>png</code>, <code>webp</code>. Расходится с содержимым — отказ.</dd>
+              </div>
+              <div class="options__row">
+                <dt class="options__name">IMAGE_MAX_UPLOAD_BYTES</dt>
+                <dd class="options__value">Предел веса, сейчас 10 МБ. Должен оставаться меньше
+                  <code>upload_max_filesize</code> в <code>.htaccess</code> и <code>.user.ini</code> (там 20M), иначе
+                  PHP отбросит файл раньше, чем его увидит валидатор, и сообщение будет невнятным.</dd>
+              </div>
+              <div class="options__row">
+                <dt class="options__name">IMAGE_MAX_SOURCE_PIXELS</dt>
+                <dd class="options__value">Предел по площади, 25 Мп. Защита от нехватки памяти: библиотека GD
+                  разворачивает картинку по 4 байта на пиксель, 25 Мп — это около 100 МБ.</dd>
+              </div>
+              <div class="options__row">
+                <dt class="options__name">IMAGE_DEFAULT_WEBP_QUALITY</dt>
+                <dd class="options__value">Качество WebP по умолчанию, 0–100, сейчас 80. Пресет может задать своё.</dd>
+              </div>
+              <div class="options__row">
+                <dt class="options__name">IMAGE_DENSITIES</dt>
+                <dd class="options__value">Плотности, в которых сохраняется каждая версия: <code>[1, 2]</code>. Убрать
+                  двойку — файлов станет вдвое меньше, retina-экраны получат мыло.</dd>
+              </div>
+              <div class="options__row">
+                <dt class="options__name">IMAGE_UPLOAD_DIR</dt>
+                <dd class="options__value">Корень загрузок, <code>uploads/</code>. Внутри — папки по модулю, году и
+                  месяцу.</dd>
+              </div>
+              <div class="options__row">
+                <dt class="options__name">IMAGE_PRESETS</dt>
+                <dd class="options__value">Сами виды изображений проекта: размеры версий, минимальный размер исходника,
+                  качество. Разбор ниже.</dd>
+              </div>
+            </dl>
+            <p>Рядом стоит помнить про два места вне этого файла: лимиты <code>upload_max_filesize</code> и
+              <code>post_max_size</code> задаются в <code>.htaccess</code> и <code>.user.ini</code> (правите одно —
+              правьте другое), а ширина картинки в вёрстке описывается атрибутом <code>sizes</code> в шаблоне, который
+              выводит изображение.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="presets">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">4</span></div>
+        <div>
+          <h2 class="update__title">Пресеты: размеры под места показа</h2>
+          <div class="update__body">
+            <p>Пресет — это описание одного вида изображений: обложка записи, фото товара, аватар. Внутри перечислены
+              версии — по одной на каждое место, где картинка показывается в своём размере.</p>
+            <pre class="snippet"><code>'post_cover' =&gt; [
+    'module'       =&gt; 'blog',     <span class="snippet__dim">// папка в uploads/ и раздел в файловом менеджере</span>
+    'min_width'    =&gt; 400,        <span class="snippet__dim">// меньше — отказ на загрузке</span>
+    'min_height'   =&gt; 300,
+    'webp_quality' =&gt; 85,         <span class="snippet__dim">// своё качество вместо общего</span>
+    'variants'     =&gt; [
+        'card' =&gt; ['width' =&gt; 400, 'height' =&gt; 300],  <span class="snippet__dim">// карточка на главной, 4:3</span>
+        'full' =&gt; ['width' =&gt; 720, 'height' =&gt; 360],  <span class="snippet__dim">// обложка записи, 2:1</span>
+    ],
+],</code></pre>
+            <p>Размеры пишутся в CSS-пикселях — так, как картинка стоит на странице; файл 2x получается умножением на
+              два. Из этого пресета выходят четыре файла: <code>card</code> 400×300 и 800×600, <code>full</code> 720×360
+              и 1440×720.</p>
+            <p><code>min_width</code> и <code>min_height</code> обычно равны самой мелкой версии в 1x: так исходник не
+              придётся растягивать. Растянутая картинка получается мягкой — сервис это сделает, но лучше не доводить.
+            </p>
+            <p>Новый вид изображений — это новый пресет в <code>IMAGE_PRESETS</code>; сервис остаётся прежним. Если
+              новая сущность хранит ссылку на файл своей колонкой, её дополнительно прописывают в реестре
+              <code>FILE_REFERENCES</code> в <code>config/files.php</code> — иначе файловый менеджер сочтёт файл
+              ничейным и разрешит удалить.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="no-source">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">5</span></div>
+        <div>
+          <h2 class="update__title">Исходники не хранятся</h2>
+          <div class="update__body">
+            <p>После нарезки загруженный файл удаляется — на диске остаются только готовые версии. Так сделано ради
+              места: оригиналы весят в разы больше всех версий вместе взятых и никогда никем не открываются.</p>
+            <p class="note">У этого есть цена. Поменяли размеры версий в пресете или добавили новую миниатюру —
+              пересобрать её из оригинала <strong>не получится</strong>: оригинала нет. Новые размеры получат только те
+              картинки, которые загрузят после правки; всё, что загружено раньше, останется в старых размерах, пока эти
+              изображения не перезальют вручную.</p>
+            <p>Отсюда два следствия для работы. Размеры версий стоит продумывать до того, как в проект зальют сотню
+              картинок. А если правка размеров всё же нужна, в план работ сразу закладывают перезаливку — файловый
+              менеджер в админке показывает, сколько файлов и в каких разделах затронет такая смена.</p>
+            <p>Попутно теряются и метаданные: пересохранение стирает EXIF, включая геометку. Для сайта это скорее плюс —
+              координаты съёмки не утекают вместе с фотографией.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="page">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">6</span></div>
+        <div>
+          <h2 class="update__title">Как версия попадает на страницу</h2>
+          <div class="update__body">
+            <p>Шаблон просит у файла нужную версию по имени и отдаёт её общему компоненту картинки. Тот собирает
+              <code>&lt;img&gt;</code> со списком файлов и их ширин:</p>
+            <pre class="snippet"><code>&lt;img src="…-card@1x.webp"
+     srcset="…-card@1x.webp 400w, …-card@2x.webp 800w"
+     sizes="(min-width: 700px) 360px, 100vw"
+     width="400" height="300" alt="Заголовок записи"
+     loading="lazy" decoding="async"&gt;</code></pre>
+            <p>В <code>srcset</code> стоит ширина файла, а не «1x / 2x»: браузер сам считает, какой из них нужен при
+              этой ширине вёрстки и плотности экрана. Поэтому на телефоне, где карточка растянута во всю ширину,
+              retina-экран тоже получит файл <code>@2x</code>.</p>
+            <p>Атрибут <code>sizes</code> описывает, какой ширины картинка в вёрстке. Он задаётся в шаблоне и живёт по
+              соседству с CSS: меняется ширина блока — правится и он, иначе браузер выберет не тот файл. Ширина и высота
+              проставлены заранее, чтобы страница не прыгала при загрузке, а картинке первого экрана можно снять
+              <code>lazy</code> и поднять приоритет.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="limits">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">7</span></div>
+        <div>
+          <h2 class="update__title">Границы и частые отказы</h2>
+          <div class="update__body">
+            <ul class="marks">
+              <li><strong>Анимированный WebP не читается.</strong> Библиотека GD его не открывает — загрузка закончится
+                ошибкой «Не удалось обработать изображение». Анимацию на сайт кладут видео.</li>
+              <li><strong>SVG через форму не проходит.</strong> Векторные иконки живут в вёрстке, а не в загрузках: SVG
+                — это документ, который умеет выполнять скрипты, и принимать его от пользователей опасно.</li>
+              <li><strong>Слишком маленький файл отклоняется.</strong> Порог — <code>min_width</code> и
+                <code>min_height</code> пресета. Это защита от заведомо мыльных обложек.</li>
+              <li><strong>Расширение <code>exif</code> желательно.</strong> Без него сервис работает, но фото с телефона
+                может лечь боком. Проверить, есть ли оно на сервере, можно страницей <a
+                  href="server-check.html">проверки сервера</a> — там же контролируются GD с поддержкой WebP и права на
+                запись в <code>uploads/</code>.</li>
+              <li><strong>Запрос тяжелее <code>post_max_size</code></strong> приходит в PHP с пустой формой. Этот случай
+                отлавливается отдельно, чтобы вместо непонятного поведения показать «файл слишком большой».</li>
+              <li><strong>Картинки, загруженные до перехода на WebP,</strong> остаются в JPEG или PNG: пути хранятся
+                целиком, разметка работает с любым расширением. Пересобрать их в WebP не из чего — по той же причине,
+                что и в предыдущем пункте.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+    </main>
+
+    <footer class="colophon">
+      <p>Подробности модуля — в <code>.docs/modules/images.md</code>, настройки — в <code>config/images.php</code>.</p>
+      <p><a href="updates-2026-09-14.html">Обновления 14.09.2026</a></p>
+    </footer>
+
+  </div>
+
+  <script>
+    /* Переключатель темы: подпись показывает тему, в которую переключит. */
+    (function ()
+    {
+      var root = document.documentElement;
+      var btn = document.getElementById('themeToggle');
+      var label = document.getElementById('themeLabel');
+
+      function paint()
+      {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        root.classList.toggle('dark-mode', dark);
+        label.textContent = dark ? 'Светлая' : 'Тёмная';
+        btn.setAttribute('aria-pressed', String(dark));
+      }
+
+      btn.addEventListener('click', function ()
+      {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('pipeline-theme', next); } catch (e) { }
+        paint();
+      });
+
+      paint();
+    })();
+  </script>
+</body>
+
+</html>

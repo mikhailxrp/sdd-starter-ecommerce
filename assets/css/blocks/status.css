@@ -1,0 +1,92 @@
+/*
+Статус записи. Точка нарисована фоном, а не юникод-глифом,
+и цвет — не единственный носитель смысла: рядом всегда стоит подпись.
+*/
+
+:root {
+	--status-dot-size: 7px;
+	--status-color: var(--color-text-faint);
+	--status-dot-color: var(--color-border-strong);
+}
+
+.status {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--status-color);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	white-space: nowrap;
+}
+
+.status::before {
+	content: "";
+	width: var(--status-dot-size);
+	height: var(--status-dot-size);
+	border-radius: 50%;
+	background-color: var(--status-dot-color);
+	flex: none;
+}
+
+/* Опубликовано — единственный статус с акцентом: он и есть результат. */
+.status--published {
+	--status-color: var(--color-text-primary);
+	--status-dot-color: var(--color-accent);
+}
+
+.status--draft {
+	--status-color: var(--color-text-faint);
+	--status-dot-color: var(--color-border-strong);
+}
+
+/*
+Статус-ссылка: у опубликованной записи подпись ведёт на неё же
+на сайте. Что это ссылка, а не подпись, видно по подчёркиванию —
+цвет статуса занят под смысл самого статуса.
+*/
+.status--link {
+	text-decoration: underline;
+	text-decoration-color: var(--color-border-strong);
+	text-underline-offset: 3px;
+}
+
+.status--link:hover {
+	--status-color: var(--color-accent-text);
+
+	text-decoration-color: currentColor;
+}
+
+/* Файлы: используется — акцентная точка, свободен — серая, пропал с диска — предупреждение. */
+.status--used {
+	--status-color: var(--color-text-primary);
+	--status-dot-color: var(--color-accent);
+}
+
+.status--unused {
+	--status-color: var(--color-text-muted);
+	--status-dot-color: var(--color-border-strong);
+}
+
+.status--missing {
+	--status-color: var(--color-warning);
+	--status-dot-color: var(--color-warning);
+}
+
+/*
+Проверка сервера: в порядке — акцент, замечание — предупреждение,
+не работает — опасность. Подпись рядом с точкой обязательна.
+*/
+.status--ok {
+	--status-color: var(--color-text-primary);
+	--status-dot-color: var(--color-accent);
+}
+
+.status--warn {
+	--status-color: var(--color-warning);
+	--status-dot-color: var(--color-warning);
+}
+
+.status--fail {
+	--status-color: var(--color-danger);
+	--status-dot-color: var(--color-danger);
+}

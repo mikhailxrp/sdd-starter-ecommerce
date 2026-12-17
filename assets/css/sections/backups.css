@@ -1,0 +1,65 @@
+/*
+Раздел «Резервные копии» (/admin/backups): пояснение над списком,
+форма загрузки архива под ним и блок подтверждения восстановления.
+*/
+
+:root {
+	--backups-note-color: var(--color-text-muted);
+	--backups-restore-border: var(--color-danger);
+}
+
+.backup-note {
+	max-width: var(--measure);
+	margin-bottom: var(--space-6);
+	color: var(--backups-note-color);
+	font-size: var(--font-size-sm);
+	line-height: var(--line-height-base);
+}
+
+.backup-upload {
+	margin-top: var(--space-8);
+	padding-top: var(--space-6);
+	border-top: 1px solid var(--color-border);
+}
+
+.backup-upload__title,
+.backup-restore__title {
+	font-size: var(--font-size-xl);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-heading);
+}
+
+.backup-upload__hint {
+	max-width: var(--measure);
+	margin: var(--space-2) 0 var(--space-5);
+	color: var(--backups-note-color);
+	font-size: var(--font-size-sm);
+}
+
+.backup-upload__form,
+.backup-restore__form {
+	max-width: 520px;
+}
+
+/*
+Восстановление необратимо для текущих данных — блок отчёркнут
+сигнальной линией сверху, а не залит: тревога в линии и в кнопке,
+текст остаётся читаемым.
+*/
+.backup-restore {
+	margin-top: var(--space-7);
+	padding-top: var(--space-6);
+	border-top: 2px solid var(--backups-restore-border);
+}
+
+.backup-restore__list {
+	max-width: var(--measure);
+	margin: var(--space-4) 0 var(--space-6);
+	padding-left: var(--space-5);
+	list-style: disc;
+	line-height: var(--line-height-base);
+}
+
+.backup-restore__list li + li {
+	margin-top: var(--space-2);
+}

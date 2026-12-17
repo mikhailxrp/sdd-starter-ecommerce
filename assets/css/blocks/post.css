@@ -1,0 +1,64 @@
+/*
+Поверхность чтения: страница одной записи.
+Ширина колонки задана контейнером, поэтому здесь только вертикальный
+ритм: лид тяжелее и темнее тела, между ними — линия.
+
+Обложка 2:1 стоит между шапкой и текстом во всю ширину колонки.
+Если она есть, линия перед текстом не нужна — границу держит картинка.
+*/
+
+:root {
+	--post-cover-bg: var(--color-bg-secondary);
+	--post-cover-radius: var(--radius-lg);
+}
+
+/*
+Заголовок и лид на странице записи — один блок, поэтому нижний
+отступ заголовка здесь снимается: его заменяет отступ лида.
+*/
+.section__title:has(+ .post__excerpt) {
+	margin-bottom: 0;
+}
+
+.post__excerpt {
+	max-width: none;
+	margin-top: var(--space-5);
+	color: var(--color-text-secondary);
+	font-size: var(--font-size-lg);
+	font-weight: var(--weight-medium);
+	line-height: 1.55;
+	letter-spacing: var(--tracking-tight);
+}
+
+.post__cover {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 2 / 1;
+	margin-top: var(--space-6);
+	object-fit: cover;
+	border-radius: var(--post-cover-radius);
+	background-color: var(--post-cover-bg);
+}
+
+.post__content {
+	margin-top: var(--space-6);
+	padding-top: var(--space-6);
+	border-top: 1px solid var(--color-border);
+	color: var(--color-text-secondary);
+	font-size: var(--font-size-lg);
+	line-height: var(--line-height-prose);
+}
+
+.post__cover + .post__content {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.post__content a {
+	color: var(--color-text-primary);
+	text-decoration: underline;
+}
+
+.post__content a:hover {
+	color: var(--color-accent-text);
+}

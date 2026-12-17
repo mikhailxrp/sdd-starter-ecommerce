@@ -1,0 +1,101 @@
+.form {
+	max-width: var(--container-narrow);
+}
+
+.form__row {
+	margin-bottom: var(--space-5);
+}
+
+/*
+Подпись поля — служебный слой, а не заголовок: моноширинный верхний
+регистр держит её на расстоянии от содержимого поля.
+*/
+.form__label {
+	display: block;
+	margin-bottom: var(--space-2);
+	color: var(--color-text-faint);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-3xs);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-meta);
+	text-transform: uppercase;
+}
+
+/*
+Группа полей внутри формы: отделяется воздухом, а не линией —
+линия в форме уже занята рядом действий.
+*/
+.form__section {
+	margin-top: var(--space-6);
+}
+
+.form__section[hidden] {
+	display: none;
+}
+
+/*
+Короткие поля в ряд: порт, шифрование, таймаут. На узком экране
+столбиком, иначе поле порта становится уже своей подписи.
+*/
+.form__grid {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: var(--space-4);
+	margin-bottom: var(--space-5);
+
+	@media (min-width: 600px) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+		gap: var(--space-4);
+	}
+}
+
+.form__grid .form__row {
+	margin-bottom: 0;
+}
+
+.form__hint {
+	margin-top: var(--space-2);
+	color: var(--color-text-muted);
+	font-size: var(--font-size-xs);
+}
+
+/*
+Ошибка называет проблему и путь к исправлению, поэтому ей нужен
+не только цвет: слева ставится метка, читаемая без восприятия цвета.
+*/
+.form__error {
+	margin-top: var(--space-2);
+	padding-left: var(--space-3);
+	border-left: 1px solid var(--color-danger);
+	color: var(--color-danger);
+	font-size: var(--font-size-xs);
+}
+
+.form__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-3);
+	margin-top: var(--space-7);
+	padding-top: var(--space-5);
+	border-top: 1px solid var(--color-border);
+}
+
+.inline-form {
+	display: inline-block;
+}
+
+/*
+Второстепенный переход рядом с кнопкой формы: «Забыли пароль?»,
+«Ко входу». Не кнопка — чтобы не спорить с первичным действием.
+*/
+.form__link {
+	color: var(--color-text-muted);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	text-decoration: underline;
+}
+
+.form__link:hover {
+	color: var(--color-accent-text);
+}

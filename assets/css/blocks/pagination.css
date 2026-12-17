@@ -1,0 +1,66 @@
+/*
+Пагинация. Номера — моноширинные, текущая страница залита чернилами,
+как первичная кнопка, остальные — только цифры с зоной нажатия 44px.
+*/
+
+:root {
+	--pagination-size: 44px;
+	--pagination-color: var(--color-text-secondary);
+	--pagination-hover-bg: var(--color-bg-secondary);
+	--pagination-current-bg: var(--color-text-primary);
+	--pagination-current-color: var(--color-bg-primary);
+}
+
+.pagination {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-4);
+	margin-top: var(--space-6);
+}
+
+.pagination__list {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.pagination__link,
+.pagination__gap {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: var(--pagination-size);
+	height: var(--pagination-size);
+	padding: 0 var(--space-2);
+	border-radius: var(--radius-pill);
+	color: var(--pagination-color);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.pagination__link:hover {
+	background-color: var(--pagination-hover-bg);
+	color: var(--color-text-primary);
+}
+
+.pagination__link--current,
+.pagination__link--current:hover {
+	background-color: var(--pagination-current-bg);
+	color: var(--pagination-current-color);
+}
+
+.pagination__step {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--pagination-size);
+	color: var(--color-text-primary);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	text-decoration: underline;
+}

@@ -1,0 +1,21 @@
+/*
+Действия над всем разделом файлов в шапке секции: проверка и массовое удаление.
+На узком экране кнопки встают друг под другом во всю ширину.
+*/
+
+.file-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+
+	@media (max-width: 699px) {
+		flex-direction: column;
+	}
+}
+
+.file-toolbar .inline-form,
+.file-toolbar .btn {
+	@media (max-width: 699px) {
+		width: 100%;
+	}
+}

@@ -1,0 +1,19 @@
+{
+    "require": {
+        "php": ">=8.0",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*",
+        "ext-gd": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "ext-session": "*",
+        "ext-filter": "*",
+        "ext-fileinfo": "*",
+        "phpmailer/phpmailer": "^7.1"
+    },
+    "suggest": {
+        "ext-exif": "поворот фото с телефона при загрузке изображений, без него снимок может лечь боком",
+        "ext-zend-opcache": "кэш байткода, ускоряет PHP в разы",
+        "ext-zip": "резервные копии в /admin/backups и выгрузка файлов-сирот архивом"
+    }
+}

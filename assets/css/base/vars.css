@@ -1,0 +1,157 @@
+/*
+Глобальные токены проекта.
+
+Правило (см. .docs/specs/css-component-vars.md):
+— дефолты ВСЕХ переменных объявляются в :root;
+— тёмная тема переопределяет их в .dark-mode парным блоком;
+— компоненты только читают переменные, никогда не объявляют их у себя.
+
+Класс .dark-mode ставится на <html> синхронным скриптом в <head>
+(templates/components/theme-init.tpl).
+
+Направление: тёплая бумага и чернила. Серые уведены в зелёно-жёлтую
+сторону, поэтому белое поле читается как лист, а не как экран. Акцент
+один — зелёный, и он появляется только там, где нажимают: первичное
+действие, активный статус, фокус. Всё остальное держат линии, вес
+шрифта и воздух.
+*/
+
+:root {
+	/* ── Поверхности ─────────────────────────────────────── */
+	--color-bg-primary: #ffffff;
+	--color-bg-secondary: #f4f4f2;
+	--color-bg-tertiary: #eaeae6;
+
+	/*
+	── Чернила ──────────────────────────────────────────────
+	Четыре ступени серого. Каждая проверена на контраст с той
+	поверхностью, где реально стоит: muted и placeholder — на заливке
+	поля (#f4f4f2 и #eaeae6), faint — на белом листе. Служебные подписи
+	в этом интерфейсе набраны кеглем 10–15px, поэтому все четыре держат
+	порог 4.5:1, а не 3:1.
+	*/
+	--color-text-primary: #111310;
+	--color-text-secondary: #4b4b46;
+	--color-text-muted: #6d6d67;
+	--color-text-faint: #767670;
+	--color-text-placeholder: #6a6a64;
+
+	/* ── Линии ───────────────────────────────────────────── */
+	--color-border: #e5e5e1;
+	--color-border-soft: #efefec;
+	--color-border-strong: #d3d3ce;
+
+	/* ── Акцент ──────────────────────────────────────────── */
+	--color-accent: #17c964;
+	--color-accent-hover: #12a854;
+	--color-accent-soft: #e7f8ee;
+	/* Текст поверх акцентной заливки — тёмная хвоя, не белый. */
+	--color-on-accent: #ffffff;
+
+	/* Акцент как текст на светлом фоне: заливочный зелёный не проходит
+	   по контрасту, поэтому для подписей берётся затемнённый. */
+	--color-accent-text: #0e7c40;
+
+	/* ── Сигналы ─────────────────────────────────────────── */
+	--color-danger: #c0392b;
+	--color-danger-soft: #fbeae7;
+	--color-warning: #8a5a00;
+	--color-warning-soft: #fbf0dd;
+
+	/* ── Фокус и выделение ───────────────────────────────── */
+	--color-focus: #111310;
+	--color-selection-bg: #cdf3de;
+	--color-selection-text: #0b2417;
+
+	/* ── Шрифты ──────────────────────────────────────────── */
+	--font-base: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI",
+		Roboto, Arial, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono",
+		Menlo, Consolas, monospace;
+
+	/* ── Начертания ──────────────────────────────────────── */
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-semibold: 600;
+	--weight-bold: 700;
+	--weight-black: 800;
+
+	/* ── Типографическая шкала ───────────────────────────── */
+	--font-size-3xs: 10px;
+	--font-size-xs: 12.5px;
+	--font-size-sm: 13.5px;
+	--font-size-base: 15px;
+	--font-size-md: 16px;
+	--font-size-lg: 17px;
+	--font-size-xl: 19px;
+	--font-size-2xl: clamp(22px, 1.1rem + 1.1vw, 28px);
+	--font-size-h2: clamp(26px, 1.3rem + 1.6vw, 36px);
+	--font-size-h1: clamp(34px, 1.5rem + 3vw, 52px);
+
+	--line-height-base: 1.6;
+	--line-height-prose: 1.75;
+	--line-height-tight: 1.2;
+	--line-height-heading: 1.04;
+
+	/* Крупный кегль набирается плотнее мелкого — иначе заголовок
+	   рассыпается на отдельные слова. */
+	--tracking-display: -0.03em;
+	--tracking-heading: -0.02em;
+	--tracking-tight: -0.01em;
+	--tracking-meta: 0.1em;
+
+	/* ── Отступы ─────────────────────────────────────────── */
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 22px;
+	--space-6: 32px;
+	--space-7: 44px;
+	--space-8: 64px;
+	--space-9: 96px;
+
+	/* ── Геометрия ───────────────────────────────────────── */
+	--radius-sm: 12px;
+	--radius-md: 14px;
+	--radius-lg: 18px;
+	--radius-pill: 999px;
+
+	--container-width: 1240px;
+	/* Колонка чтения: 792px - padding = 720px при кегле 17px — это ~72 знака в строке.
+	   Она же ограничивает форму, и это ровно та ширина, на которой
+	   поле ввода ещё сканируется одним движением глаза. */
+	--container-narrow: 784px;
+	--measure: 68ch;
+}
+
+.dark-mode {
+	--color-bg-primary: #111310;
+	--color-bg-secondary: #1b1e19;
+	--color-bg-tertiary: #24271f;
+
+	--color-text-primary: #f3f3ef;
+	--color-text-secondary: #c0c0b8;
+	--color-text-muted: #9a9a92;
+	--color-text-faint: #8e8e88;
+	--color-text-placeholder: #8b8d86;
+
+	--color-border: #282b24;
+	--color-border-soft: #1f221c;
+	--color-border-strong: #3b3f36;
+
+	--color-accent: #17c964;
+	--color-accent-hover: #2fdc79;
+	--color-accent-soft: #14261b;
+	--color-on-accent: #ffffff;
+	--color-accent-text: #3ddb84;
+
+	--color-danger: #ff8a7a;
+	--color-danger-soft: #2a1613;
+	--color-warning: #e0a03c;
+	--color-warning-soft: #291f12;
+
+	--color-focus: #f3f3ef;
+	--color-selection-bg: #17402a;
+	--color-selection-text: #eafaf1;
+}

@@ -1,0 +1,84 @@
+/*
+Поле загрузки изображения в форме админки: превью текущей картинки,
+галочка «удалить» и выбор нового файла.
+
+Системная кнопка выбора файла перекрашивается под вторичную кнопку
+проекта — иначе в форме оказывается единственный элемент в чужом стиле.
+*/
+
+:root {
+	--image-field-preview-width: 160px;
+	--image-field-preview-radius: var(--radius-sm);
+	--image-field-preview-bg: var(--color-bg-secondary);
+	--image-field-text: var(--color-text-secondary);
+	--image-field-button-bg: var(--btn-ghost-bg);
+	--image-field-button-hover-bg: var(--btn-ghost-hover-bg);
+	--image-field-button-color: var(--btn-ghost-color);
+	--image-field-error-color: var(--color-danger);
+}
+
+.image-field {
+	display: grid;
+	gap: var(--space-4);
+}
+
+.image-field__current {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-4) var(--space-5);
+}
+
+.image-field__preview {
+	width: var(--image-field-preview-width);
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: var(--image-field-preview-radius);
+	background-color: var(--image-field-preview-bg);
+}
+
+.image-field__remove {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: 44px;
+	color: var(--image-field-text);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-medium);
+	cursor: pointer;
+}
+
+.image-field__checkbox {
+	width: 16px;
+	height: 16px;
+	accent-color: var(--color-text-primary);
+}
+
+.image-field__input {
+	max-width: 100%;
+	color: var(--image-field-text);
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+}
+
+.image-field__input::file-selector-button {
+	margin-right: var(--space-4);
+	padding: 12px var(--space-5);
+	border: 1px solid transparent;
+	border-radius: var(--radius-pill);
+	background-color: var(--image-field-button-bg);
+	color: var(--image-field-button-color);
+	font: inherit;
+	font-weight: var(--weight-semibold);
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+
+.image-field__input:hover::file-selector-button {
+	background-color: var(--image-field-button-hover-bg);
+}
+
+.image-field__input--error::file-selector-button {
+	border-color: var(--image-field-error-color);
+}

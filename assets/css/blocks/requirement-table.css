@@ -1,0 +1,42 @@
+/*
+Таблица требований к серверу (/admin/system) — надстройка над .table.
+Имя модуля — данные, поэтому моноширинное; дальше состояние (статус
+и под ним подробность) и пояснение, зачем модуль проекту.
+*/
+
+:root {
+	--requirement-table-purpose-color: var(--color-text-secondary);
+	--requirement-table-detail-color: var(--color-text-muted);
+}
+
+.requirement-table td {
+	padding-top: var(--space-4);
+	padding-bottom: var(--space-4);
+	vertical-align: top;
+}
+
+.requirement-table__col-name {
+	width: 160px;
+}
+
+.requirement-table__col-state {
+	width: 260px;
+	min-width: 200px;
+}
+
+.requirement-table__name {
+	font-weight: var(--weight-bold);
+	white-space: nowrap;
+}
+
+.requirement-table__purpose {
+	color: var(--requirement-table-purpose-color);
+}
+
+.requirement-table__detail {
+	display: block;
+	margin-top: var(--space-1);
+	color: var(--requirement-table-detail-color);
+	font-size: var(--font-size-xs);
+	overflow-wrap: anywhere;
+}

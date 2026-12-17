@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Настройка проекта после выкладки — sdd-starter-kit</title>
+	<meta name="description"
+		content="Что сделать сразу после того, как проект залит на хостинг: проверить сервер, заполнить ключи и адрес, создать базу, закрыть служебные страницы, сменить пароль админа и разобраться, где живут настройки.">
+	<link rel="stylesheet" href="guide.css">
+	<script>
+		/*
+		  Тему ставим до первой отрисовки, чтобы тёмная не мигала белым.
+		  Приоритет: сохранённый выбор → системная тема → светлая.
+
+		  Класс .dark-mode — то, что читает guide.css; атрибут data-theme
+		  пишется тем же ключом ради pipeline.html, живущего на своём CSS.
+		*/
+		(function ()
+		{
+			var t = null;
+			try { t = localStorage.getItem('pipeline-theme'); } catch (e) { }
+			if (t !== 'light' && t !== 'dark') {
+				t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+			}
+			document.documentElement.setAttribute('data-theme', t);
+			document.documentElement.classList.toggle('dark-mode', t === 'dark');
+		})();
+	</script>
+	<link rel="icon" type="image/x-icon" href="./assets/favicon/favicon.svg">
+	<link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/apple-touch-icon.png">
+</head>
+
+<body>
+
+	<div class="page">
+
+		<header class="guide-nav">
+			<a class="guide-nav__kit" href="index.html">sdd-starter-kit</a>
+			<nav aria-label="Страницы шаблона">
+				<ul class="guide-nav__list">
+					<li class="guide-nav__lead"><a class="guide-nav__link guide-nav__link--pipeline"
+							href="pipeline.html" target="_blank" rel="noopener">Pipeline</a></li>
+					<li><a class="guide-nav__link" href="index.html" aria-current="page">Настройка проекта</a></li>
+					<li><a class="guide-nav__link" href="server-check.html">Проверка сервера</a></li>
+					<li><a class="guide-nav__link" href="images.html">Картинки</a></li>
+					<li><a class="guide-nav__link" href="file-manager.html">Файлы</a></li>
+					<li><a class="guide-nav__link" href="smtp.html">Почта</a></li>
+					<li><a class="guide-nav__link" href="seed.html">Демо-данные</a></li>
+					<li><a class="guide-nav__link" href="migrations.html">Миграции</a></li>
+					<li><a class="guide-nav__link" href="updates-2026-09-14.html">Обновления 14.09.2026</a></li>
+				</ul>
+			</nav>
+			<div class="guide-nav__foot">
+				<button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+					<svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+					</svg>
+					<svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+						<circle cx="12" cy="12" r="4" />
+						<path
+							d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+					</svg>
+					<span id="themeLabel">Тёмная</span>
+				</button>
+			</div>
+		</header>
+
+		<main>
+
+			<section class="intro">
+				<h1 class="intro__title reveal">Настройка проекта <span class="intro__title-kit">sdd-starter-kit</span>
+				</h1>
+				<p class="intro__date reveal" style="--i: 1">Добавлено <time datetime="2026-09-20">20 сентября 2026
+						года</time></p>
+				<p class="intro__lede reveal" style="--i: 2">Файлы на сервере, сайт отвечает ошибкой «Схема базы
+					устарела» — так и должно быть. Дальше шесть шагов по порядку: до конца пятого сайт не считается
+					настроенным. Пятнадцать минут, если хостинг нормальный.</p>
+			</section>
+
+			<nav class="contents reveal" style="--i: 3" aria-label="Содержание">
+				<ol class="contents__list">
+					<li class="contents__item"><a class="contents__link" href="#check">Проверить сервер</a></li>
+					<li class="contents__item"><a class="contents__link" href="#keys">Заполнить ключи и адрес сайта</a>
+					</li>
+					<li class="contents__item"><a class="contents__link" href="#database">Создать базу</a></li>
+					<li class="contents__item"><a class="contents__link" href="#close">Закрыть служебные страницы</a>
+					</li>
+					<li class="contents__item"><a class="contents__link" href="#password">Сменить пароль
+							администратора</a></li>
+					<li class="contents__item"><a class="contents__link" href="#settings">Где лежат настройки
+							проекта</a></li>
+				</ol>
+			</nav>
+
+			<article class="update" id="check">
+				<div class="update__margin"><span class="update__num" aria-hidden="true">1</span></div>
+				<div>
+					<h2 class="update__title">Проверить сервер</h2>
+					<div class="update__body">
+						<p>В корне проекта лежит <code>server-check.php</code>. Он не показывает настройки сервера, а
+							сверяет их с требованиями проекта: версия PHP, расширения <code>pdo_sqlite</code> и
+							<code>gd</code> с WebP, права на запись в <code>database/</code>, <code>storage/</code> и
+							<code>uploads/</code>, работа <code>.htaccess</code>, связь с SMTP. К каждой проблеме идёт
+							готовый рецепт.</p>
+						<p>Делать это стоит первым делом — до миграций и до первого входа в админку. Половина проблем
+							выкладки видна здесь за одну страницу.</p>
+						<pre class="snippet"><code><span class="snippet__dim"># в браузере, ключ из config/local.php</span>
+https://ваш-сайт/server-check.php?key=КЛЮЧ
+
+<span class="snippet__dim"># по SSH, ключ не нужен</span>
+php server-check.php</code></pre>
+						<p>Разбираться нужно со всем, что помечено «Ошибка»; «Предупреждения» сайт переживёт. Как
+							устроена проверка и что именно она смотрит — на странице <a
+								href="server-check.html">проверки сервера</a>.</p>
+					</div>
+				</div>
+			</article>
+
+			<article class="update" id="keys">
+				<div class="update__margin"><span class="update__num" aria-hidden="true">2</span></div>
+				<div>
+					<h2 class="update__title">Заполнить ключи и адрес сайта</h2>
+					<div class="update__body">
+						<p>Два файла, оба в <code>config/</code>.</p>
+						<dl class="skills skills--text">
+							<div class="skills__row">
+								<dt class="skills__name"><code>local.php</code></dt>
+								<dd class="skills__when">Копируется из <code>local.example.php</code>. Внутри два ключа
+									— <code>SERVER_CHECK_KEY</code> и <code>MIGRATE_KEY</code>. Без них проверка сервера
+									и миграции в браузере не откроются. В git файл не попадает.</dd>
+							</div>
+							<div class="skills__row">
+								<dt class="skills__name"><code>app.php</code></dt>
+								<dd class="skills__when">Здесь <code>SITE_URL</code> — реальный адрес сайта. По нему
+									собираются ссылки в письмах: со значением по умолчанию письмо сброса пароля приведёт
+									пользователя не туда.</dd>
+							</div>
+						</dl>
+						<pre class="snippet"><code>cp config/local.example.php config/local.php</code></pre>
+						<p class="note">Ключи — это пароли к страницам, которые меняют боевую базу. Не «12345» и не
+							название сайта: случайная строка от шестнадцати символов.</p>
+					</div>
+				</div>
+			</article>
+
+			<article class="update" id="database">
+				<div class="update__margin"><span class="update__num" aria-hidden="true">3</span></div>
+				<div>
+					<h2 class="update__title">Создать базу</h2>
+					<div class="update__body">
+						<p>Если файла базы на сервере нет, то заливать его не обязательно. Стартовую чистую БД можно собрать из папки
+							<code>database/migrations/</code>. Пока это не сделано, сайт отвечает ошибкой «Схема базы
+							устарела».</p>
+						<pre class="snippet"><code><span class="snippet__dim"># по SSH</span>
+php migrate.php
+
+<span class="snippet__dim"># без SSH — в браузере</span>
+https://ваш-сайт/migrate.php?key=КЛЮЧ</code></pre>
+						<p>Повторный запуск безопасен: применяются только новые файлы. Посмотреть, что будет сделано,
+							ничего не меняя — <code>--status</code> или <code>&amp;action=status</code>.</p>
+						<p class="note">Если база приехала с другой машины, схема в ней уже есть, а таблицы учёта
+							миграций нет — обычный запуск попробует создать существующие таблицы. Для такой базы первый
+							запуск делается в режиме <code>--baseline</code> (<code>&amp;action=baseline</code>), один
+							раз. Подробно — на странице <a href="migrations.html">миграций</a>.</p>
+						<p>Демо-контент шаблона (<code>php bin/seed.php</code>) на боевом сервере не запускается — это
+							записи для витрины, а не данные проекта.</p>
+					</div>
+				</div>
+			</article>
+
+			<article class="update" id="close">
+				<div class="update__margin"><span class="update__num" aria-hidden="true">4</span></div>
+				<div>
+					<h2 class="update__title">Закрыть служебные страницы</h2>
+					<div class="update__body">
+						<p>База создана — ключи больше не нужны. Закомментируйте <code>SERVER_CHECK_KEY</code> и
+							<code>MIGRATE_KEY</code> в <code>config/local.php</code> или удалите с сервера сами
+							<code>server-check.php</code> и <code>migrate.php</code>: с остальным кодом они не связаны.
+						</p>
+						<p>Забытый открытый <code>migrate.php</code> — это чужая рука на структуре боевой базы. Отчёт
+							<code>server-check.php</code> — подробная карта сервера. Ни то, ни другое не должно
+							оставаться доступным после настройки.</p>
+					</div>
+				</div>
+			</article>
+
+			<article class="update" id="password">
+				<div class="update__margin"><span class="update__num" aria-hidden="true">5</span></div>
+				<div>
+					<h2 class="update__title">Сменить пароль администратора</h2>
+					<div class="update__body">
+						<p>Первый админ создаётся миграцией из констант в <code>config/app.php</code> —
+							<code>admin@site.com</code> и <code>123456</code>. Эти данные одинаковы у всех установок
+							шаблона и лежат в открытом репозитории.</p>
+						<p>Войдите на <code>/login</code> и сразу смените пароль в <code>/admin/password</code>. Хороший
+							пароль здесь — длинный и случайный, из менеджера паролей; <code>123456</code> стоит первым в
+							любом словаре для перебора, а защищает его до смены только лимит попыток входа: пять за
+							пятнадцать минут.</p>
+						<p class="note">Правка константы в <code>config/app.php</code> пароль уже созданного админа не
+							меняет — он живёт только в базе, в виде хеша. Менять надо через админку.</p>
+						<p>Заодно смените и почту админа, если <code>admin@site.com</code> вам не принадлежит: на неё
+							уходит ссылка восстановления пароля.</p>
+					</div>
+				</div>
+			</article>
+
+			<article class="update" id="settings">
+				<div class="update__margin"><span class="update__num" aria-hidden="true">6</span></div>
+				<div>
+					<h2 class="update__title">Где лежат настройки проекта</h2>
+					<div class="update__body">
+						<p>Настройки разнесены по двум местам, и граница простая: то, без чего сайт не поднимется, лежит
+							в PHP-файле; то, что меняют по ходу жизни проекта, — в базе.</p>
+						<dl class="options options--text">
+							<div class="options__row">
+								<dt class="options__name"><code>config/app.php</code></dt>
+								<dd class="options__value">Название сайта <code>APP_NAME</code>, адрес
+									<code>SITE_URL</code>, данные первого админа. Правится в файле, применяется сразу.
+								</dd>
+							</div>
+							<div class="options__row">
+								<dt class="options__name"><code>config/local.php</code></dt>
+								<dd class="options__value">Ключи служебных страниц. Отличается между локалкой и
+									сервером, в git не попадает.</dd>
+							</div>
+							<div class="options__row">
+								<dt class="options__name">База, раздел <code>/admin</code></dt>
+								<dd class="options__value">Настройки почты (<code>/admin/smtp</code>) и весь контент. В
+									файлах проекта этого нет — при переезде на новый сервер почту настраивают заново.
+								</dd>
+							</div>
+						</dl>
+						<p>Почта — последний шаг: в <code>/admin/smtp</code> есть готовые пресеты и кнопка «Отправить
+							тестовое письмо», которая проверяет и хост, и логин с паролем. Пока она не нажата,
+							восстановление пароля считать рабочим нельзя. Подробно — на странице <a
+								href="smtp.html">почты</a>.</p>
+						<p class="note">Письма пишутся в <code>storage/mail-log/</code> в любом случае, даже когда SMTP
+							выключен. Если письмо не пришло — сначала туда.</p>
+					</div>
+				</div>
+			</article>
+
+		</main>
+
+		<footer class="colophon">
+			<p>Полный порядок выкладки со всеми оговорками — в <code>.docs/app/deployment.md</code>.</p>
+			<p><a href="updates-2026-09-14.html">Обновления 14.09.2026</a></p>
+		</footer>
+
+	</div>
+
+	<script>
+		/* Переключатель темы: подпись показывает тему, в которую переключит. */
+		(function ()
+		{
+			var root = document.documentElement;
+			var btn = document.getElementById('themeToggle');
+			var label = document.getElementById('themeLabel');
+
+			function paint()
+			{
+				var dark = root.getAttribute('data-theme') === 'dark';
+				root.classList.toggle('dark-mode', dark);
+				label.textContent = dark ? 'Светлая' : 'Тёмная';
+				btn.setAttribute('aria-pressed', String(dark));
+			}
+
+			btn.addEventListener('click', function ()
+			{
+				var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+				root.setAttribute('data-theme', next);
+				try { localStorage.setItem('pipeline-theme', next); } catch (e) { }
+				paint();
+			});
+
+			paint();
+		})();
+	</script>
+</body>
+
+</html>

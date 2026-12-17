@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Обновления от 14.09.2026 — sdd-starter-kit</title>
+  <meta name="description"
+    content="Что изменилось в стартовом шаблоне sdd-starter-kit: автоматическое выполнение фаз, дизайн-скиллы, автодокументация, поддержка Codex и базовый функционал.">
+  <link rel="stylesheet" href="guide.css">
+  <script>
+    /*
+      Тему ставим до первой отрисовки, чтобы тёмная не мигала белым.
+      Приоритет: сохранённый выбор → системная тема → светлая.
+
+      Класс .dark-mode — то, что читает guide.css; атрибут data-theme
+      пишется тем же ключом ради pipeline.html, живущего на своём CSS.
+    */
+    (function ()
+    {
+      var t = null;
+      try { t = localStorage.getItem('pipeline-theme'); } catch (e) { }
+      if (t !== 'light' && t !== 'dark') {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark-mode', t === 'dark');
+    })();
+  </script>
+  <link rel="icon" type="image/x-icon" href="./assets/favicon/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/apple-touch-icon.png">
+</head>
+
+<body>
+
+  <div class="page">
+
+    <header class="guide-nav">
+      <a class="guide-nav__kit" href="index.html">sdd-starter-kit</a>
+      <nav aria-label="Страницы шаблона">
+        <ul class="guide-nav__list">
+          <li class="guide-nav__lead"><a class="guide-nav__link guide-nav__link--pipeline" href="pipeline.html"
+              target="_blank" rel="noopener">Pipeline</a></li>
+          <li><a class="guide-nav__link" href="index.html">Настройка проекта</a></li>
+          <li><a class="guide-nav__link" href="server-check.html">Проверка сервера</a></li>
+          <li><a class="guide-nav__link" href="images.html">Картинки</a></li>
+          <li><a class="guide-nav__link" href="file-manager.html">Файлы</a></li>
+          <li><a class="guide-nav__link" href="smtp.html">Почта</a></li>
+          <li><a class="guide-nav__link" href="seed.html">Демо-данные</a></li>
+          <li><a class="guide-nav__link" href="migrations.html">Миграции</a></li>
+          <li><a class="guide-nav__link" href="updates-2026-09-14.html" aria-current="page">Обновления 14.09.2026</a>
+          </li>
+        </ul>
+      </nav>
+      <div class="guide-nav__foot">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+          </svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+
+      <section class="intro">
+        <h1 class="intro__title reveal">Обновления от 14.09.2026 <span class="intro__title-kit">sdd-starter-kit</span>
+        </h1>
+        <p class="intro__date reveal" style="--i: 1"><time datetime="2026-09-14">14 сентября 2026 года</time></p>
+        <p class="intro__lede reveal" style="--i: 2">Что изменилось в стартовом шаблоне: фаза выполняется одной
+          командой, появились скиллы по дизайну, документация пишется сама, Codex поддерживается наравне с Claude Code,
+          а в шаблоне уже есть рабочее приложение.</p>
+      </section>
+
+      <nav class="contents reveal" style="--i: 3" aria-label="Содержание">
+        <ol class="contents__list">
+          <li class="contents__item"><a class="contents__link" href="#phase-execute">Автоматическое выполнение фазы</a>
+          </li>
+          <li class="contents__item"><a class="contents__link" href="#design-skills">Новые скиллы по дизайну</a></li>
+          <li class="contents__item"><a class="contents__link" href="#auto-docs">Документация по бизнес-логике пишется
+              автоматически</a></li>
+          <li class="contents__item"><a class="contents__link" href="#codex">Нативная поддержка Codex</a></li>
+          <li class="contents__item"><a class="contents__link" href="#base-app">Базовый функционал в стартовом
+              проекте</a></li>
+          <li class="contents__item"><a class="contents__link" href="#structure">Частично обновлена структура
+              директорий</a></li>
+        </ol>
+      </nav>
+
+      <article class="update" id="phase-execute">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">1</span></div>
+        <div>
+          <h2 class="update__title">Автоматическое выполнение фазы</h2>
+          <div class="update__body">
+            <p>Добавил команду <code>/phase-execute</code>, чтобы за один промпт выполнять всю фазу, состоящую из
+              нескольких тасков. Агент сам выполняет все части фазы по очереди.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="design-skills">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">2</span></div>
+        <div>
+          <h2 class="update__title">Новые скиллы по дизайну</h2>
+          <div class="update__body">
+            <p>Обновлён <code>frontend-design</code> от Anthropic. На основе дизайн-скилла Impeccable созданы два новых:
+              <code>design-styles</code> и <code>design-slop</code>.</p>
+            <dl class="skills">
+              <div class="skills__row">
+                <dt class="skills__name">design-styles</dt>
+                <dd class="skills__when">Запускается один раз, когда дизайн проекта создаётся без прототипов: скилл
+                  предложит подходящий стиль. Используется только при определении дизайн-системы проекта.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">design-slop</dt>
+                <dd class="skills__when">Проверяет созданный дизайн на визуальные ИИ-артефакты. Запускается при объёмной
+                  работе с дизайном — создании дизайн-системы, прототипов, компонентов интерфейса. При небольших правках
+                  не используется.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="auto-docs">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">3</span></div>
+        <div>
+          <h2 class="update__title">Документация по бизнес-логике пишется автоматически</h2>
+          <div class="update__body">
+            <p>В документацию добавлены инструкции по автогенерации: описание логики нового функционала создаётся само
+              во время выполнения задач.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="codex">
+        <div class="update__margin">
+          <span class="update__num" aria-hidden="true">4</span>
+          <span class="update__flag">Крупное обновление</span>
+        </div>
+        <div>
+          <h2 class="update__title">Нативная поддержка Codex</h2>
+          <div class="update__body">
+            <p>Добавлены команды для Codex. Теперь запускать команды в Codex так же удобно, как в Claude Code.</p>
+            <p>Добавленные скиллы доступны и в Claude Code, и в Codex, и в других агентах.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="base-app">
+        <div class="update__margin">
+          <span class="update__num" aria-hidden="true">5</span>
+          <span class="update__flag">Крупное обновление</span>
+        </div>
+        <div>
+          <h2 class="update__title">Базовый функционал в стартовом проекте</h2>
+          <div class="update__body">
+            <p>Раньше стартовый шаблон был набором документации и файлов, а рабочее приложение создавалось на его
+              основе. Теперь в стартовом проекте уже есть <strong>базовый функционал — статейный блог с CRUD</strong>.
+            </p>
+            <p>Стартовый проект можно запустить сразу, ещё до разработки своего. Агент получает наглядные требования к
+              коду не только в документации, но и в самой реализации.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update update--short" id="structure">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">6</span></div>
+        <div>
+          <h2 class="update__title">Частично обновлена структура директорий</h2>
+        </div>
+      </article>
+
+    </main>
+
+    <footer class="colophon">
+      <p>Как устроен процесс разработки — в <a href="pipeline.html">карте пайплайна</a>.</p>
+      <p>sdd-starter-kit</p>
+    </footer>
+
+  </div>
+
+  <script>
+    /* Переключатель темы: подпись показывает тему, в которую переключит. */
+    (function ()
+    {
+      var root = document.documentElement;
+      var btn = document.getElementById('themeToggle');
+      var label = document.getElementById('themeLabel');
+
+      function paint()
+      {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        root.classList.toggle('dark-mode', dark);
+        label.textContent = dark ? 'Светлая' : 'Тёмная';
+        btn.setAttribute('aria-pressed', String(dark));
+      }
+
+      btn.addEventListener('click', function ()
+      {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('pipeline-theme', next); } catch (e) { }
+        paint();
+      });
+
+      paint();
+    })();
+  </script>
+</body>
+
+</html>

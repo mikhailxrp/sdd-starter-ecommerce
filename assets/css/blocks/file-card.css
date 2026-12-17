@@ -1,0 +1,40 @@
+/*
+Карточка файла: крупное превью слева, метаданные справа.
+Удаление стоит под списком свойств, отделённое его нижней линией и воздухом.
+*/
+
+.file-card {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: var(--space-6);
+	margin-bottom: var(--space-8);
+
+	@media (min-width: 900px) {
+		grid-template-columns: 320px minmax(0, 1fr);
+		gap: var(--space-7);
+	}
+}
+
+.file-card__title {
+	margin-bottom: var(--space-6);
+	font-size: var(--font-size-h2);
+	overflow-wrap: anywhere;
+}
+
+.file-card__subtitle {
+	margin-bottom: var(--space-5);
+	font-size: var(--font-size-2xl);
+}
+
+.file-card__danger {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-3) var(--space-5);
+	margin-top: var(--space-6);
+}
+
+.file-card__note {
+	color: var(--color-text-muted);
+	font-size: var(--font-size-sm);
+}

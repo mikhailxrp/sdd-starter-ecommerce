@@ -1,0 +1,54 @@
+/*
+Превью файла в менеджере. Картинка — самая мелкая версия файла,
+у не-картинок — рисованная иконка документа с типом из MIME.
+Подложка видна, пока картинка грузится, и у прозрачных PNG.
+*/
+
+:root {
+	--file-thumb-width: 64px;
+	--file-thumb-lg-width: 320px;
+	--file-thumb-radius: var(--radius-sm);
+	--file-thumb-bg: var(--color-bg-secondary);
+	--file-thumb-icon-color: var(--color-text-muted);
+}
+
+.file-thumb {
+	display: block;
+	width: var(--file-thumb-width);
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: var(--file-thumb-radius);
+	background-color: var(--file-thumb-bg);
+}
+
+.file-thumb--lg {
+	width: 100%;
+	max-width: var(--file-thumb-lg-width);
+	border-radius: var(--radius-lg);
+}
+
+.file-thumb--doc {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	color: var(--file-thumb-icon-color);
+}
+
+.file-thumb__icon {
+	width: 40%;
+	height: auto;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.file-thumb__type {
+	font-family: var(--font-mono);
+	font-size: var(--font-size-3xs);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-meta);
+}

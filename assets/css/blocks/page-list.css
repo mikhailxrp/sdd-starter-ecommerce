@@ -1,0 +1,26 @@
+/*
+Список статических страниц: только названия. Текста рядом нет,
+поэтому строка набрана в один размер, а разделяют строки линии —
+то же решение, что в post-list, но без второго уровня.
+*/
+
+.page-list {
+	border-top: 1px solid var(--color-border);
+}
+
+.page-list__item {
+	border-bottom: 1px solid var(--color-border);
+}
+
+.page-list__link {
+	display: block;
+	padding: var(--space-4) 0;
+	color: var(--color-text-primary);
+	font-size: var(--font-size-lg);
+	font-weight: var(--weight-semibold);
+	line-height: 1.4;
+}
+
+.page-list__link:hover {
+	color: var(--color-accent-text);
+}

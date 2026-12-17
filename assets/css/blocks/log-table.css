@@ -1,0 +1,62 @@
+/*
+Список дней журнала ошибок — надстройка над .table. Главное в строке —
+дата, она же ссылка на записи дня; под ней день недели. Счётчики
+по важности — статусы с подписью: цвет точки дублирует слово, а не
+заменяет его.
+*/
+
+:root {
+	--log-table-sub-color: var(--color-text-muted);
+	--log-table-date-color: var(--color-text-primary);
+	--log-table-date-hover: var(--color-accent-text);
+}
+
+.log-table {
+	min-width: 760px;
+}
+
+.log-table td {
+	padding-top: var(--space-4);
+	padding-bottom: var(--space-4);
+	vertical-align: top;
+}
+
+.log-table__main {
+	min-width: 200px;
+}
+
+.log-table__date {
+	display: inline-block;
+	color: var(--log-table-date-color);
+	font-size: var(--font-size-md);
+	font-weight: var(--weight-bold);
+	text-decoration: underline;
+	text-decoration-color: transparent;
+	text-underline-offset: 3px;
+}
+
+.log-table__date:hover {
+	color: var(--log-table-date-hover);
+	text-decoration-color: currentColor;
+}
+
+.log-table__sub {
+	display: block;
+	margin-top: var(--space-1);
+	color: var(--log-table-sub-color);
+	font-size: var(--font-size-xs);
+}
+
+.log-table__counts {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+}
+
+.log-table__col-num {
+	text-align: right;
+}
+
+.log-table__nowrap {
+	white-space: nowrap;
+}

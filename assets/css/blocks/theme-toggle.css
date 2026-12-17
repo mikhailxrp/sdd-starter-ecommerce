@@ -1,0 +1,48 @@
+/*
+Переключатель темы. Иконки — рисованные SVG в разметке,
+а не текстовые глифы: глиф зависит от шрифта и системы,
+рендерится по-разному и не поддаётся управлению толщиной штриха.
+Видимость иконок переключается темой.
+
+Форма — круглая таблетка той же геометрии, что и кнопки.
+*/
+
+.theme-toggle {
+	width: 44px;
+	height: 44px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	background-color: var(--color-bg-secondary);
+	color: var(--color-text-primary);
+	border: 0;
+	border-radius: 50%;
+	transition: background-color 0.15s ease;
+}
+
+.theme-toggle:hover {
+	background-color: var(--color-bg-tertiary);
+}
+
+.theme-toggle__icon {
+	width: 17px;
+	height: 17px;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	fill: none;
+}
+
+.theme-toggle__icon--sun {
+	display: none;
+}
+
+.dark-mode .theme-toggle__icon--moon {
+	display: none;
+}
+
+.dark-mode .theme-toggle__icon--sun {
+	display: block;
+}

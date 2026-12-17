@@ -1,0 +1,62 @@
+/*
+Готовые настройки сервера. Кнопки стоят рядом с полями, но действий
+формы не выполняют — поэтому они не .btn, а такая же заливка, как
+у полей ввода: тот же слой интерфейса, что и данные под ними.
+
+Выбранный сервер помечается aria-pressed — и состояние, и стиль
+берутся из одного атрибута, без дублирующего класса. Различается
+он не только цветом: заливка меняется вместе с цветом текста.
+*/
+
+:root {
+	--presets-button-bg: var(--color-bg-secondary);
+	--presets-button-color: var(--color-text-secondary);
+	--presets-button-hover-bg: var(--color-bg-tertiary);
+	--presets-button-hover-color: var(--color-text-primary);
+	--presets-button-active-bg: var(--color-accent-soft);
+	--presets-button-active-color: var(--color-accent-text);
+	--presets-hint-color: var(--color-text-muted);
+}
+
+.presets {
+	margin-bottom: var(--space-5);
+}
+
+.presets__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+/* 12px сверху и снизу к строке 20px дают зону нажатия 44px. */
+.presets__button {
+	padding: 12px var(--space-4);
+	background-color: var(--presets-button-bg);
+	color: var(--presets-button-color);
+	border: 0;
+	border-radius: var(--radius-pill);
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	line-height: 20px;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.presets__button:hover {
+	background-color: var(--presets-button-hover-bg);
+	color: var(--presets-button-hover-color);
+}
+
+.presets__button[aria-pressed="true"] {
+	background-color: var(--presets-button-active-bg);
+	color: var(--presets-button-active-color);
+}
+
+.presets__hint {
+	margin-top: var(--space-3);
+	max-width: 62ch;
+	color: var(--presets-hint-color);
+	font-size: var(--font-size-xs);
+	line-height: var(--line-height-base);
+}

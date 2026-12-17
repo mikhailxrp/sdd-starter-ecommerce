@@ -1,0 +1,9 @@
+# Загрузки — только статические файлы. Скрипты отсюда не выполняются
+# и не отдаются, даже если такой файл сюда попадёт.
+<FilesMatch "\.(?i:php\d?|phtml|phar|pht|pl|py|cgi|sh|shtml|htaccess)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>

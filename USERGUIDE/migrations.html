@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Миграции — изменения структуры базы</title>
+  <meta name="description"
+    content="Как в проекте меняется структура базы: файлы миграций, команда migrate.php, накатывание на сервере без SSH и предохранители, которые не дают сломать боевую базу.">
+  <link rel="stylesheet" href="guide.css">
+  <script>
+    /*
+      Тему ставим до первой отрисовки, чтобы тёмная не мигала белым.
+      Приоритет: сохранённый выбор → системная тема → светлая.
+
+      Класс .dark-mode — то, что читает guide.css; атрибут data-theme
+      пишется тем же ключом ради pipeline.html, живущего на своём CSS.
+    */
+    (function ()
+    {
+      var t = null;
+      try { t = localStorage.getItem('pipeline-theme'); } catch (e) { }
+      if (t !== 'light' && t !== 'dark') {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark-mode', t === 'dark');
+    })();
+  </script>
+  <link rel="icon" type="image/x-icon" href="./assets/favicon/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/apple-touch-icon.png">
+</head>
+
+<body>
+
+  <div class="page">
+
+    <header class="guide-nav">
+      <a class="guide-nav__kit" href="index.html">sdd-starter-kit</a>
+      <nav aria-label="Страницы шаблона">
+        <ul class="guide-nav__list">
+          <li class="guide-nav__lead"><a class="guide-nav__link guide-nav__link--pipeline" href="pipeline.html"
+              target="_blank" rel="noopener">Pipeline</a></li>
+          <li><a class="guide-nav__link" href="index.html">Настройка проекта</a></li>
+          <li><a class="guide-nav__link" href="server-check.html">Проверка сервера</a></li>
+          <li><a class="guide-nav__link" href="images.html">Картинки</a></li>
+          <li><a class="guide-nav__link" href="file-manager.html">Файлы</a></li>
+          <li><a class="guide-nav__link" href="smtp.html">Почта</a></li>
+          <li><a class="guide-nav__link" href="seed.html">Демо-данные</a></li>
+          <li><a class="guide-nav__link" href="migrations.html" aria-current="page">Миграции</a></li>
+          <li><a class="guide-nav__link" href="updates-2026-09-14.html">Обновления 14.09.2026</a></li>
+        </ul>
+      </nav>
+      <div class="guide-nav__foot">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+          </svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+
+      <section class="intro">
+        <h1 class="intro__title reveal">Миграции <span class="intro__title-kit">migrate.php</span></h1>
+        <p class="intro__date reveal" style="--i: 1">Добавлено <time datetime="2026-09-20">20 сентября 2026 года</time>
+        </p>
+        <p class="intro__lede reveal" style="--i: 2">Проект живёт — появляются новые разделы, а вместе с ними новые
+          таблицы и колонки. Структура базы на вашей машине и на сервере должна меняться одинаково и предсказуемо. За
+          это отвечают миграции: маленькие файлы с описанием одного изменения и команда, которая накатывает только те из
+          них, что ещё не применялись.</p>
+      </section>
+
+      <nav class="contents reveal" style="--i: 3" aria-label="Содержание">
+        <ol class="contents__list">
+          <li class="contents__item"><a class="contents__link" href="#why">Зачем это нужно</a></li>
+          <li class="contents__item"><a class="contents__link" href="#how">Как устроено</a></li>
+          <li class="contents__item"><a class="contents__link" href="#change">Меняем структуру</a></li>
+          <li class="contents__item"><a class="contents__link" href="#run">Накатываем</a></li>
+          <li class="contents__item"><a class="contents__link" href="#server">Обновление сервера</a></li>
+          <li class="contents__item"><a class="contents__link" href="#safety">Предохранители</a></li>
+          <li class="contents__item"><a class="contents__link" href="#files">Три файла про схему</a></li>
+        </ol>
+      </nav>
+
+      <article class="update" id="why">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">1</span></div>
+        <div>
+          <h2 class="update__title">Зачем это нужно</h2>
+          <div class="update__body">
+            <p>Код вы выкладываете на сервер целиком: залили новые файлы — там новая версия. С базой так не выйдет. На
+              сервере в ней лежат заказы, пользователи, загруженные файлы — её нельзя заменить своей локальной копией,
+              из неё нельзя ничего потерять. А структуру менять надо: добавилась таблица, у товара появилась колонка,
+              старые записи надо пересчитать.</p>
+            <p>Соблазн понятный: поправить базу руками через панель хостинга или разовый запрос. Проблема в том, что
+              такую правку никто не помнит. Через месяц на вашей машине колонка есть, на сервере нет, на машине коллеги
+              — под другим именем. Сайт падает с «no such column» в случайном месте, и разбираться приходится вручную.
+            </p>
+            <p>Миграция — это та же правка, но записанная файлом. Файл лежит в репозитории рядом с кодом, уезжает на
+              сервер вместе с ним и применяется одной командой. База перестаёт быть тем, что где-то у кого-то как-то
+              сложилось, и становится результатом понятной последовательности шагов.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="how">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">2</span></div>
+        <div>
+          <h2 class="update__title">Как устроено</h2>
+          <div class="update__body">
+            <p>Три части, каждая делает одно.</p>
+            <dl class="skills skills--text">
+              <div class="skills__row">
+                <dt class="skills__name">Файлы миграций</dt>
+                <dd class="skills__when">Лежат в <code>database/migrations/</code>, хранятся в git. Один файл — одно
+                  изменение. Имя начинается с даты и времени, поэтому порядок применения очевиден и не зависит от того,
+                  кто когда создал файл.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Таблица учёта</dt>
+                <dd class="skills__when">В самой базе живёт служебная таблица <code>schema_migrations</code>: какой файл
+                  применён, когда и с какой контрольной суммой. Именно она отвечает на вопрос «что здесь уже накатано»,
+                  поэтому каждая база знает своё состояние сама.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name">Команда <code>migrate.php</code></dt>
+                <dd class="skills__when">Сравнивает список файлов с таблицей учёта и выполняет только недостающие, по
+                  порядку. Запущенная второй раз, не делает ничего — это нормальный и безопасный сценарий.</dd>
+              </div>
+            </dl>
+            <p>Отсюда главное правило: <strong>структура базы меняется только миграциями</strong>. Само приложение её не
+              трогает — при обращении к базе оно лишь проверяет, что все файлы применены, и если нет, честно говорит об
+              этом вместо того, чтобы работать на устаревшей схеме.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="change">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">3</span></div>
+        <div>
+          <h2 class="update__title">Меняем структуру</h2>
+          <div class="update__body">
+            <p>Работая с агентом, отдельно просить об этом не нужно: правило записано в <code>CLAUDE.md</code>, и
+              изменение схемы он оформит миграцией сам. Руками это выглядит так.</p>
+            <p>Новый файл в <code>database/migrations/</code> с датой и временем в имени, внутри — обычный SQL:</p>
+            <pre class="snippet"><code>database/migrations/2026_10_02_143000_add_product_sku.sql
+
+ALTER TABLE products ADD COLUMN sku TEXT NOT NULL DEFAULT '';
+CREATE INDEX idx_products_sku ON products(sku);</code></pre>
+            <p>Если одним запросом не обойтись — например, надо пересчитать старые записи по какому-то правилу, — вместо
+              <code>.sql</code> берётся <code>.php</code>. Файл возвращает функцию, внутри доступен обычный
+              <code>$pdo</code>:</p>
+            <pre class="snippet"><code>&lt;?php
+
+return function (PDO $pdo): void {
+    // любые запросы, любая логика на PHP
+};</code></pre>
+            <p>Порядок важен: <strong>сначала файл, потом база</strong>. Сначала пишется миграция, затем она применяется
+              — и база меняется как следствие. Не наоборот. Правка базы руками с обещанием «миграцию напишу потом» — это
+              ровно тот случай, ради которого всё и затевалось: такая миграция ни разу не выполнялась и первый раз
+              выполнится на боевом сервере.</p>
+            <p>И второе: <strong>применённый файл не редактируется никогда</strong>. Ошиблись — новый файл с
+              исправлением. У вас-то старая версия уже накатилась, а на сервер уедет новая, и базы разойдутся.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="run">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">4</span></div>
+        <div>
+          <h2 class="update__title">Накатываем</h2>
+          <div class="update__body">
+            <p>На своей машине — в терминале, из папки проекта:</p>
+            <pre class="snippet"><code>php migrate.php
+
+=== Миграции ===
+База:   /var/www/html/database/database.sqlite
+Режим:  apply
+
+[уже есть] 2026_09_20_000000_init.sql
+[OK] 2026_10_02_143000_add_product_sku.sql
+
+Готово. Применено: 1.</code></pre>
+            <p>Если проект поднят в Docker, а PHP на самой машине нет:</p>
+            <pre class="snippet"><code>docker exec sdd-web php migrate.php</code></pre>
+            <p>Посмотреть, что <em>будет</em> применено, ничего не выполняя — добавьте <code>--status</code>. Полезно
+              перед выкладкой: видно список файлов, которые поедут на сервер.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="server">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">5</span></div>
+        <div>
+          <h2 class="update__title">Обновление сервера</h2>
+          <div class="update__body">
+            <p>Порядок обновления такой: залили файлы проекта вместе с папкой <code>database/migrations/</code>, затем
+              накатили миграции. Пока этого не сделано, сайт честно отвечает ошибкой «Схема базы устарела» — код уже
+              новый, а таблицы ещё старые, и лучше увидеть одно внятное сообщение, чем поймать поломку в случайном
+              разделе.</p>
+            <p>Есть SSH — всё то же самое, что и локально: <code>php migrate.php</code>.</p>
+            <p>Нет SSH и всё едет по FTP — миграции накатываются из браузера. Адрес закрыт ключом
+              <code>MIGRATE_KEY</code> из <code>config/local.php</code>, без него страница не откроется:</p>
+            <pre class="snippet"><code>https://ваш-сайт.ru/migrate.php?key=КЛЮЧ</code></pre>
+            <p>Отчёт тот же, что в консоли: какие файлы пропущены, какие применены, где остановились. После обновления
+              ключ в <code>config/local.php</code> лучше закомментировать — страница меняет структуру боевой базы,
+              держать её открытой незачем.</p>
+            <p class="note">Отдельный случай — база, перенесённая с другой машины. Структура в ней уже есть, а таблицы
+              учёта нет, и обычный запуск попытается создать существующие таблицы. Для такой базы первый запуск делается
+              в режиме <code>--baseline</code> (в браузере — <code>&amp;action=baseline</code>): файлы отметятся
+              применёнными, но выполняться не будут. Делается один раз.</p>
+            <p>Полный порядок выкладки — на странице <a href="server-check.html">проверки сервера</a>.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="safety">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">6</span></div>
+        <div>
+          <h2 class="update__title">Предохранители</h2>
+          <div class="update__body">
+            <p>Команда работает с боевой базой, поэтому ведёт себя осторожно.</p>
+            <ul class="marks">
+              <li><strong>Каждая миграция — целиком или никак.</strong> Ошибка в середине файла отменяет всё, что он
+                успел сделать. Половинчатого состояния не бывает.</li>
+              <li><strong>Ошибка останавливает цепочку.</strong> Следующие файлы не применяются: их изменения почти
+                наверняка опираются на предыдущие. В браузере такой запуск отдаёт ошибку <code>500</code>, так что
+                провал не спутать с успехом.</li>
+              <li><strong>Два одновременных запуска невозможны.</strong> Нажали дважды или открыли в двух вкладках —
+                вторая скажет, что миграции уже выполняются, и ничего не тронет.</li>
+              <li><strong>Правка применённого файла видна.</strong> У каждой миграции сохранена контрольная сумма.
+                Отредактировали задним числом — при следующем запуске увидите пометку <code>[ИЗМЕНЕНА]</code> и
+                предупреждение.</li>
+              <li><strong>Сайт не работает на устаревшей схеме.</strong> Забыли накатить — приложение скажет об этом
+                прямо, с перечнем неприменённых файлов.</li>
+              <li><strong>Без ключа страница закрыта.</strong> В браузере <code>migrate.php</code> открывается только с
+                <code>MIGRATE_KEY</code>, в консоли ключ не нужен.</li>
+            </ul>
+            <p>Что предохранители не заменяют: <strong>резервную копию базы перед выкладкой</strong>. Миграция может
+              отработать без единой ошибки и при этом сделать не то, что задумывалось, — откатить такое нечем.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="update" id="files">
+        <div class="update__margin"><span class="update__num" aria-hidden="true">7</span></div>
+        <div>
+          <h2 class="update__title">Три файла про схему</h2>
+          <div class="update__body">
+            <p>Рядом лежат три вещи, и их легко перепутать. Разница простая.</p>
+            <dl class="skills skills--text">
+              <div class="skills__row">
+                <dt class="skills__name"><code>database/migrations/</code></dt>
+                <dd class="skills__when">Источник. Из этих файлов база и собирается, здесь вся история изменений.
+                  Правите только добавлением новых файлов.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name"><code>database/schema.sql</code></dt>
+                <dd class="skills__when">Слепок текущей структуры одним файлом: удобно посмотреть, что в базе сейчас, не
+                  читая всю цепочку миграций. Машинный, руками не правится — выгружается командой
+                  <code>php bin/dump-schema.php</code>.</dd>
+              </div>
+              <div class="skills__row">
+                <dt class="skills__name"><code>.docs/app/database-schema.md</code></dt>
+                <dd class="skills__when">Смысл: что за таблицы, что значат колонки, как связаны. То, чего из SQL не
+                  прочитать. Пишется руками, для вас и для агента.</dd>
+              </div>
+            </dl>
+            <p>Содержимое базы к миграциям отношения не имеет: демо-записи наполняются отдельной командой — см. <a
+                href="seed.html">демо-данные</a>.</p>
+          </div>
+        </div>
+      </article>
+
+    </main>
+
+    <footer class="colophon">
+      <p>Техническая часть — в <code>.docs/app/database-schema.md</code>, порядок выкладки — в
+        <code>.docs/app/deployment.md</code>.</p>
+      <p><a href="updates-2026-09-14.html">Обновления 14.09.2026</a></p>
+    </footer>
+
+  </div>
+
+  <script>
+    /* Переключатель темы: подпись показывает тему, в которую переключит. */
+    (function ()
+    {
+      var root = document.documentElement;
+      var btn = document.getElementById('themeToggle');
+      var label = document.getElementById('themeLabel');
+
+      function paint()
+      {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        root.classList.toggle('dark-mode', dark);
+        label.textContent = dark ? 'Светлая' : 'Тёмная';
+        btn.setAttribute('aria-pressed', String(dark));
+      }
+
+      btn.addEventListener('click', function ()
+      {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('pipeline-theme', next); } catch (e) { }
+        paint();
+      });
+
+      paint();
+    })();
+  </script>
+</body>
+
+</html>

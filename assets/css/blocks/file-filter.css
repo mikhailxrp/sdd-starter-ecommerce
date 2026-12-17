@@ -1,0 +1,33 @@
+/*
+Фильтр списка файлов — обычная GET-форма, работает без JS.
+В ряд на широком экране, столбиком на узком.
+*/
+
+.file-filter {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: var(--space-4);
+	align-items: end;
+	margin-bottom: var(--space-6);
+
+	@media (min-width: 700px) {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+	}
+}
+
+.file-filter__field .form__label {
+	margin-bottom: var(--space-2);
+}
+
+.file-filter__actions {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+	min-height: 54px;
+}
+
+.file-filter__result {
+	margin-bottom: var(--space-4);
+	color: var(--color-text-muted);
+	font-size: var(--font-size-sm);
+}

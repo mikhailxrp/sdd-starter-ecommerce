@@ -1,0 +1,20 @@
+/*
+Служебная подпись: имя колонки, дата, идентификатор, статус раздела.
+Моноширинный верхний регистр с разрядкой — так подпись не спорит
+с заголовком по весу и при этом читается как другой слой информации.
+*/
+
+.meta {
+	font-family: var(--font-mono);
+	font-size: var(--font-size-3xs);
+	font-weight: var(--weight-medium);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: var(--tracking-meta);
+	line-height: 1.4;
+	text-transform: uppercase;
+	color: var(--color-text-faint);
+}
+
+.mb-20 {
+	margin-bottom: 20px;
+}

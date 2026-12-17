@@ -1,0 +1,25 @@
+/*
+Пустой экран — приглашение к действию, а не сообщение об отсутствии.
+Мягкая заливка отделяет «здесь пока ничего нет» от обычной поверхности
+листа, не изображая при этом карточку с содержимым.
+*/
+
+.empty-state {
+	padding: var(--space-8) var(--space-5);
+	background-color: var(--color-bg-secondary);
+	border-radius: var(--radius-lg);
+	color: var(--color-text-muted);
+	text-align: center;
+}
+
+.empty-state__text {
+	margin: 0 auto;
+	max-width: 46ch;
+	font-size: var(--font-size-md);
+}
+
+.empty-state__action {
+	display: flex;
+	justify-content: center;
+	margin-top: var(--space-5);
+}

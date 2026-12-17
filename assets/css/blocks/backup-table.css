@@ -1,0 +1,50 @@
+/*
+Таблица резервных копий — надстройка над .table. Главное в строке —
+дата копии; под ней откуда она и имя файла. Размер выровнен вправо
+табличными цифрами, чтобы разряды сравнивались по колонке.
+*/
+
+:root {
+	--backup-table-sub-color: var(--color-text-muted);
+	--backup-table-name-color: var(--color-text-faint);
+}
+
+.backup-table {
+	min-width: 760px;
+}
+
+.backup-table td {
+	padding-top: var(--space-4);
+	padding-bottom: var(--space-4);
+	vertical-align: top;
+}
+
+.backup-table__main {
+	min-width: 240px;
+}
+
+.backup-table__date {
+	display: block;
+	font-size: var(--font-size-md);
+	font-weight: var(--weight-bold);
+}
+
+.backup-table__sub {
+	display: block;
+	margin-top: var(--space-1);
+	color: var(--backup-table-sub-color);
+	font-size: var(--font-size-xs);
+}
+
+.backup-table__name {
+	color: var(--backup-table-name-color);
+	overflow-wrap: anywhere;
+}
+
+.backup-table__col-num {
+	text-align: right;
+}
+
+.backup-table__nowrap {
+	white-space: nowrap;
+}

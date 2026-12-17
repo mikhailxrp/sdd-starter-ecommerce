@@ -1,0 +1,880 @@
+/*
+Единый стиль страниц-заметок USERGUIDE.
+
+Оформление взято из дизайн-системы проекта (assets/css/base/vars.css):
+тёплая бумага и чернила, Manrope на тексте, JetBrains Mono на служебных
+подписях, единственный зелёный акцент, форма нажимаемого — таблетка.
+Ноль теней, ноль градиентов, глубина — линией 1px и воздухом.
+
+Навигация — колонка слева, общая для всех заметок.
+
+Тёмная тема: класс .dark-mode на <html> (ставится скриптом в <head>);
+атрибут data-theme пишется тем же скриптом, чтобы pipeline.html,
+живущий на своём CSS, читал тот же выбор.
+
+pipeline.html этот файл не подключает.
+*/
+
+/* ─── Шрифты ───────────────────────────────────────────────── */
+
+@font-face {
+	font-family: "Manrope";
+	font-style: normal;
+	font-weight: 400 800;
+	font-display: swap;
+	src: url("../assets/fonts/manrope-latin-variable.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+		U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+		U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "Manrope";
+	font-style: normal;
+	font-weight: 400 800;
+	font-display: swap;
+	src: url("../assets/fonts/manrope-cyrillic-variable.woff2") format("woff2");
+	unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 400 500;
+	font-display: swap;
+	src: url("../assets/fonts/jetbrains-mono-latin-variable.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+		U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+		U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 400 500;
+	font-display: swap;
+	src: url("../assets/fonts/jetbrains-mono-cyrillic-variable.woff2") format("woff2");
+	unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+/* ─── Токены ───────────────────────────────────────────────── */
+
+:root {
+	--color-bg-primary: #ffffff;
+	--color-bg-secondary: #f4f4f2;
+	--color-bg-tertiary: #eaeae6;
+
+	--color-text-primary: #111310;
+	--color-text-secondary: #4b4b46;
+	--color-text-muted: #6d6d67;
+	--color-text-faint: #767670;
+
+	--color-border: #e5e5e1;
+	--color-border-soft: #efefec;
+	--color-border-strong: #d3d3ce;
+
+	--color-accent: #17c964;
+	--color-accent-hover: #12a854;
+	--color-accent-soft: #e7f8ee;
+	--color-on-accent: #ffffff;
+	--color-accent-text: #0e7c40;
+
+	--color-danger: #c0392b;
+	--color-danger-soft: #fbeae7;
+	--color-warning: #8a5a00;
+	--color-warning-soft: #fbf0dd;
+
+	--color-focus: #111310;
+	--color-selection-bg: #cdf3de;
+	--color-selection-text: #0b2417;
+
+	--font-base: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI",
+		Roboto, Arial, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono",
+		Menlo, Consolas, monospace;
+
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-semibold: 600;
+	--weight-bold: 700;
+	--weight-black: 800;
+
+	--font-size-3xs: 10px;
+	--font-size-xs: 12.5px;
+	--font-size-sm: 13.5px;
+	--font-size-base: 15px;
+	--font-size-lg: 17px;
+	--font-size-md: 16px;
+	--font-size-xl: 19px;
+	--font-size-2xl: clamp(22px, 1.1rem + 1.1vw, 28px);
+	--font-size-h1: clamp(30px, 1.4rem + 2.4vw, 46px);
+
+	--line-height-base: 1.6;
+	--line-height-prose: 1.75;
+	--line-height-tight: 1.2;
+	--line-height-heading: 1.06;
+
+	--tracking-display: -0.03em;
+	--tracking-heading: -0.02em;
+	--tracking-tight: -0.01em;
+	--tracking-meta: 0.1em;
+
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 22px;
+	--space-6: 32px;
+	--space-7: 44px;
+	--space-8: 64px;
+	--space-9: 96px;
+
+	--radius-sm: 12px;
+	--radius-md: 14px;
+	--radius-lg: 18px;
+	--radius-pill: 999px;
+
+	--nav-width: 260px;
+	--measure: 68ch;
+}
+
+.dark-mode {
+	--color-bg-primary: #111310;
+	--color-bg-secondary: #1b1e19;
+	--color-bg-tertiary: #24271f;
+
+	--color-text-primary: #f3f3ef;
+	--color-text-secondary: #c0c0b8;
+	--color-text-muted: #9a9a92;
+	--color-text-faint: #8e8e88;
+
+	--color-border: #282b24;
+	--color-border-soft: #1f221c;
+	--color-border-strong: #3b3f36;
+
+	--color-accent: #17c964;
+	--color-accent-hover: #2fdc79;
+	--color-accent-soft: #14261b;
+	--color-on-accent: #0b2417;
+	--color-accent-text: #3ddb84;
+
+	--color-danger: #ff8a7a;
+	--color-danger-soft: #2a1613;
+	--color-warning: #e0a03c;
+	--color-warning-soft: #291f12;
+
+	--color-focus: #f3f3ef;
+	--color-selection-bg: #17402a;
+	--color-selection-text: #eafaf1;
+}
+
+/* ─── База ─────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	color-scheme: light;
+	-webkit-text-size-adjust: 100%;
+	scroll-behavior: smooth;
+	/* Якорь из оглавления не должен упираться в верхний край окна. */
+	scroll-padding-top: var(--space-6);
+}
+
+html.dark-mode {
+	color-scheme: dark;
+}
+
+body {
+	margin: 0;
+	background-color: var(--color-bg-primary);
+	color: var(--color-text-primary);
+	font-family: var(--font-base);
+	font-size: var(--font-size-base);
+	line-height: var(--line-height-base);
+	font-feature-settings: "kern" 1, "liga" 1;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0;
+	text-wrap: pretty;
+}
+
+a {
+	color: var(--color-text-primary);
+	text-decoration: underline;
+	text-underline-offset: 0.22em;
+	text-decoration-thickness: 1px;
+	text-decoration-color: var(--color-border-strong);
+	transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+a:hover {
+	color: var(--color-accent-text);
+	text-decoration-color: currentColor;
+}
+
+strong {
+	font-weight: var(--weight-bold);
+}
+
+code {
+	font-family: var(--font-mono);
+	font-size: 0.88em;
+	font-weight: var(--weight-medium);
+	background-color: var(--color-bg-secondary);
+	border-radius: 6px;
+	padding: 0.15em 0.4em;
+}
+
+time {
+	font-variant-numeric: tabular-nums;
+}
+
+::selection {
+	background-color: var(--color-selection-bg);
+	color: var(--color-selection-text);
+}
+
+:root {
+	accent-color: var(--color-accent);
+	scrollbar-color: var(--color-border-strong) transparent;
+	scrollbar-width: thin;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+	border-radius: var(--radius-sm);
+}
+
+:focus:not(:focus-visible) {
+	outline: none;
+}
+
+/* Класс остался в разметке от прежнего оформления. Анимации нет
+   намеренно: в этой системе движение — только у состояний контролов. */
+.reveal {
+	animation: none;
+}
+
+/* ─── Раскладка страницы ───────────────────────────────────── */
+
+/*
+Две колонки: навигация слева прибита к окну и не уезжает при
+прокрутке, справа — колонка чтения фиксированной меры.
+*/
+
+.page {
+	display: grid;
+	grid-template-columns: var(--nav-width) minmax(0, 1fr);
+	grid-template-rows: 1fr auto;
+	min-height: 100vh;
+}
+
+.page > main {
+	grid-column: 2;
+	padding: var(--space-8) var(--space-7) var(--space-8);
+	max-width: 880px;
+}
+
+@media (max-width: 1024px) {
+	.page {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto 1fr auto;
+	}
+
+	.page > main {
+		grid-column: 1;
+		padding: var(--space-6) var(--space-5) var(--space-7);
+	}
+}
+
+@media (max-width: 560px) {
+	.page > main {
+		padding-inline: var(--space-4);
+	}
+}
+
+/* ─── Навигация ────────────────────────────────────────────── */
+
+.guide-nav {
+	grid-row: 1 / span 2;
+	position: sticky;
+	top: 0;
+	align-self: start;
+	height: 100vh;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-6);
+	padding: var(--space-7) var(--space-5);
+	border-right: 1px solid var(--color-border);
+	background-color: var(--color-bg-primary);
+	overflow-y: auto;
+}
+
+.guide-nav__kit {
+	font-family: var(--font-mono);
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-meta);
+	text-transform: uppercase;
+	color: var(--color-text-primary);
+	text-decoration: none;
+}
+
+.guide-nav__kit:hover {
+	color: var(--color-accent-text);
+}
+
+.guide-nav__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.guide-nav__link {
+	display: block;
+	padding: 10px 16px;
+	border-radius: var(--radius-pill);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-tight);
+	color: var(--color-text-secondary);
+	text-decoration: none;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/*
+Pipeline — не заметка, а карта процесса, поэтому стоит первым и отделён
+линией от списка заметок. Отличает его лёгкая акцентная заливка: цвет
+здесь не единственный признак — работают и порядок, и разделитель.
+*/
+.guide-nav__lead {
+	padding-bottom: var(--space-3);
+	margin-bottom: var(--space-3);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.guide-nav__link--pipeline {
+	background-color: var(--color-accent-soft);
+	color: var(--color-accent-text);
+}
+
+.guide-nav__link--pipeline:hover {
+	background-color: var(--color-accent-soft);
+	color: var(--color-accent-text);
+	text-decoration: underline;
+	text-underline-offset: 0.22em;
+	text-decoration-thickness: 1px;
+}
+
+.guide-nav__link:hover {
+	background-color: var(--color-bg-secondary);
+	color: var(--color-text-primary);
+}
+
+/*
+Текущий раздел: заливка вместо линии — читается и в списке, и боковым
+зрением, а зелёная точка отмечает «вы здесь» без изменения кегля.
+*/
+.guide-nav__link[aria-current="page"] {
+	background-color: var(--color-bg-secondary);
+	color: var(--color-text-primary);
+}
+
+.guide-nav__link[aria-current="page"]::before {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-right: 10px;
+	vertical-align: 0.1em;
+	border-radius: 50%;
+	background-color: var(--color-accent);
+}
+
+/* Нижний блок колонки прижат к низу — переключатель темы. */
+.guide-nav__foot {
+	margin-top: auto;
+	padding-top: var(--space-5);
+	border-top: 1px solid var(--color-border-soft);
+}
+
+@media (max-width: 1024px) {
+	.guide-nav {
+		grid-row: auto;
+		position: static;
+		height: auto;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--space-3) var(--space-4);
+		padding: var(--space-4) var(--space-5);
+		border-right: 0;
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.guide-nav__list {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 4px;
+	}
+
+	.guide-nav__lead {
+		padding-bottom: 0;
+		margin-bottom: 0;
+		padding-right: var(--space-3);
+		margin-right: var(--space-3);
+		border-bottom: 0;
+		border-right: 1px solid var(--color-border);
+	}
+
+	.guide-nav__foot {
+		margin-top: 0;
+		margin-left: auto;
+		padding-top: 0;
+		border-top: 0;
+	}
+}
+
+/* ─── Переключатель темы ───────────────────────────────────── */
+
+.theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: 10px 18px;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background-color: var(--color-bg-secondary);
+	color: var(--color-text-primary);
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-tight);
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-toggle:hover {
+	background-color: var(--color-bg-tertiary);
+}
+
+.theme-toggle__icon {
+	width: 16px;
+	height: 16px;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* Показывается иконка той темы, в которую переключит кнопка. */
+.theme-toggle__icon--sun {
+	display: none;
+}
+
+.dark-mode .theme-toggle__icon--moon {
+	display: none;
+}
+
+.dark-mode .theme-toggle__icon--sun {
+	display: block;
+}
+
+/* ─── Шапка заметки ────────────────────────────────────────── */
+
+.intro {
+	padding-bottom: var(--space-7);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.intro__title {
+	font-size: var(--font-size-h1);
+	line-height: var(--line-height-heading);
+	font-weight: var(--weight-black);
+	letter-spacing: var(--tracking-display);
+}
+
+/* Служебная часть заголовка — имя файла или раздела. */
+.intro__title-kit {
+	display: block;
+	margin-top: var(--space-3);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-lg);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-tight);
+	color: var(--color-text-muted);
+}
+
+.intro__date {
+	margin-top: var(--space-5);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-3xs);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-meta);
+	text-transform: uppercase;
+	color: var(--color-text-faint);
+}
+
+.intro__lede {
+	margin-top: var(--space-4);
+	max-width: var(--measure);
+	font-size: var(--font-size-lg);
+	line-height: var(--line-height-prose);
+	color: var(--color-text-secondary);
+}
+
+/* ─── Оглавление ───────────────────────────────────────────── */
+
+.contents {
+	margin-top: var(--space-6);
+	padding: var(--space-5);
+	border-radius: var(--radius-lg);
+	background-color: var(--color-bg-secondary);
+	max-width: var(--measure);
+}
+
+.contents__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	counter-reset: contents;
+	display: grid;
+	gap: 2px;
+}
+
+.contents__item {
+	counter-increment: contents;
+}
+
+.contents__link {
+	display: block;
+	padding: 6px 0;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-tight);
+	color: var(--color-text-secondary);
+	text-decoration: none;
+}
+
+.contents__link::before {
+	content: counter(contents);
+	display: inline-block;
+	width: 2ch;
+	margin-right: var(--space-3);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-text-faint);
+}
+
+.contents__link:hover {
+	color: var(--color-accent-text);
+}
+
+/* ─── Раздел заметки ───────────────────────────────────────── */
+
+/*
+Номер раздела вынесен на поля слева — в колонку, которая на узком
+экране схлопывается, а номер встаёт строкой над заголовком.
+*/
+
+.update {
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	gap: var(--space-5);
+	padding-top: var(--space-7);
+	margin-top: var(--space-7);
+	border-top: 1px solid var(--color-border);
+}
+
+.update--short {
+	padding-bottom: var(--space-2);
+}
+
+.update__margin {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	align-items: flex-start;
+}
+
+.update__num {
+	font-family: var(--font-mono);
+	font-size: var(--font-size-xl);
+	font-weight: var(--weight-medium);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-text-faint);
+	line-height: 1;
+	padding-top: 6px;
+}
+
+/*
+Пометка раздела. Точка нарисована фоном, а не глифом, и цвет не
+единственный носитель смысла — рядом стоит подпись. Заливкой не
+делается намеренно: таблетка в этой системе означает «нажимают».
+*/
+.update__flag {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--space-2);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-3xs);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-meta);
+	line-height: 1.5;
+	text-transform: uppercase;
+	color: var(--color-text-primary);
+}
+
+.update__flag::before {
+	content: "";
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background-color: var(--color-accent);
+	transform: translateY(-1px);
+}
+
+.update__title {
+	font-size: var(--font-size-2xl);
+	line-height: var(--line-height-tight);
+	font-weight: var(--weight-black);
+	letter-spacing: var(--tracking-display);
+}
+
+.update__body {
+	margin-top: var(--space-4);
+	display: grid;
+	gap: var(--space-4);
+	font-size: var(--font-size-lg);
+	line-height: var(--line-height-prose);
+	color: var(--color-text-secondary);
+}
+
+.update__body p {
+	max-width: var(--measure);
+}
+
+.update__body h3 {
+	margin-top: var(--space-3);
+	font-size: var(--font-size-xl);
+	line-height: var(--line-height-tight);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-heading);
+	color: var(--color-text-primary);
+}
+
+@media (max-width: 720px) {
+	.update {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-3);
+	}
+
+	.update__margin {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.update__num {
+		font-size: var(--font-size-base);
+		padding-top: 0;
+	}
+}
+
+/* ─── Замечание ────────────────────────────────────────────── */
+
+/*
+Абзац с оговоркой: линия слева, без иконки и без заливки — в потоке
+текста он должен притормаживать, а не перебивать соседние абзацы.
+*/
+.note {
+	padding-left: var(--space-5);
+	border-left: 2px solid var(--color-border-strong);
+	color: var(--color-text-primary);
+}
+
+/* ─── Списки-перечисления ──────────────────────────────────── */
+
+.marks {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: var(--space-4);
+	max-width: var(--measure);
+	counter-reset: marks;
+}
+
+.marks li {
+	position: relative;
+	padding-left: var(--space-6);
+	counter-increment: marks;
+}
+
+ol.marks li::before {
+	content: counter(marks);
+	position: absolute;
+	left: 0;
+	top: 0.15em;
+	font-family: var(--font-mono);
+	font-size: var(--font-size-xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-text-faint);
+}
+
+ul.marks li::before {
+	content: "";
+	position: absolute;
+	left: 2px;
+	top: 0.72em;
+	width: 14px;
+	height: 1px;
+	background-color: var(--color-border-strong);
+}
+
+/* ─── Пары «название — описание» ───────────────────────────── */
+
+/*
+.skills и .options — один и тот же список определений, разведённый по
+именам в разметке. Строки разделены линией, название набрано моно.
+*/
+
+.skills,
+.options {
+	margin: 0;
+	max-width: var(--measure);
+}
+
+.skills__row,
+.options__row {
+	padding-block: var(--space-4);
+	border-top: 1px solid var(--color-border-soft);
+}
+
+.skills__row:last-child,
+.options__row:last-child {
+	border-bottom: 1px solid var(--color-border-soft);
+}
+
+.skills__name,
+.options__name {
+	font-family: var(--font-mono);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-medium);
+	color: var(--color-text-primary);
+}
+
+/* Модификатор --text: название не код, а обычная подпись. */
+.skills--text .skills__name,
+.options--text .options__name {
+	font-family: var(--font-base);
+	font-size: var(--font-size-md);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-tight);
+}
+
+.skills__when,
+.options__value {
+	margin: var(--space-2) 0 0;
+	font-size: var(--font-size-base);
+	line-height: var(--line-height-base);
+	color: var(--color-text-secondary);
+}
+
+/* ─── Код блоком ───────────────────────────────────────────── */
+
+.snippet {
+	margin: 0;
+	padding: var(--space-5);
+	border-radius: var(--radius-lg);
+	background-color: var(--color-bg-secondary);
+	font-family: var(--font-mono);
+	font-size: var(--font-size-sm);
+	line-height: 1.7;
+	color: var(--color-text-primary);
+	overflow-x: auto;
+	max-width: var(--measure);
+	tab-size: 2;
+}
+
+.snippet code {
+	background: none;
+	padding: 0;
+	font-size: inherit;
+}
+
+/* Вывод команды и комментарии — тише самой команды. */
+.snippet__dim {
+	color: var(--color-text-muted);
+}
+
+/* ─── Подвал ───────────────────────────────────────────────── */
+
+.colophon {
+	grid-column: 2;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: var(--space-3) var(--space-5);
+	padding: var(--space-5) var(--space-7);
+	border-top: 1px solid var(--color-border);
+	font-size: var(--font-size-sm);
+	color: var(--color-text-muted);
+}
+
+.colophon p {
+	margin: 0;
+}
+
+.colophon p:last-child {
+	font-family: var(--font-mono);
+	font-size: var(--font-size-3xs);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--tracking-meta);
+	text-transform: uppercase;
+	color: var(--color-text-faint);
+}
+
+@media (max-width: 1024px) {
+	.colophon {
+		grid-column: 1;
+		padding-inline: var(--space-5);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}
